@@ -9,8 +9,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1280</width>
-    <height>800</height>
+    <width>800</width>
+    <height>480</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -27,8 +27,8 @@
   </property>
   <property name="maximumSize">
    <size>
-    <width>16777215</width>
-    <height>16777215</height>
+    <width>800</width>
+    <height>480</height>
    </size>
   </property>
   <property name="font">
@@ -56,16 +56,53 @@
    <bool>false</bool>
   </property>
   <property name="styleSheet">
-   <string notr="true">#Mainwindow
-{
-	background-color: #0A1220;
-	border: none;
-}</string>
+   <string notr="true">* {
+	font-family:&quot;WenQuanYi Micro Hei&quot;;
+	background-color: transparent;
+}#Mainwindow{
+	background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 #071224,
+        stop:0.36 #0b2442,
+        stop:1 #082c38);
+	border: 1.8px solid rgba(50, 130, 170, 0.72);
+}
+
+#pushButton_setting,#pushButton_remote{
+	background-color: transparent;
+    border: 1.8px solid rgba(38, 70, 95, 0.81);
+	 border-radius: 18px;
+}
+
+#label_logonote{
+    font-size: 9px;
+	color: #89a0c2;
+}#label_tip{
+	font-weight: bold;
+    font-size: 14px;
+	color: #89a0c2;
+}#label_tip[Tip=warn]{
+    font-size: 16px;
+    color: #ff5c5c;
+}#label_tip[Tip=alert]{
+    font-size: 16px;
+    color: #ff4040;
+}#label_tip[Tip=ok]{
+    font-size: 16px;
+    color: #39d08c;
+}
+
+#frame_body{
+	border: 1.8px solid rgba(44, 88, 122, 0.81);
+	border-top-left-radius: 36px;
+	border-top-right-radius: 36px;
+}#frame_line{
+	border: 1.8px solid rgba(44, 88, 122, 0.18);
+}#stackedWidget &gt; QWidget{}</string>
   </property>
   <property name="locale">
    <locale language="Chinese" country="China"/>
   </property>
-  <layout class="QVBoxLayout" name="verticalLayout" stretch="1,1">
+  <layout class="QVBoxLayout" name="verticalLayout_2" stretch="1,9">
    <property name="spacing">
     <number>0</number>
    </property>
@@ -82,12 +119,7 @@
     <number>0</number>
    </property>
    <item>
-    <widget class="QFrame" name="frame">
-     <property name="font">
-      <font>
-       <family>WenQuanYi Micro Hei</family>
-      </font>
-     </property>
+    <widget class="QFrame" name="frame_head">
      <property name="cursor">
       <cursorShape>BlankCursor</cursorShape>
      </property>
@@ -103,34 +135,64 @@
      <property name="lineWidth">
       <number>0</number>
      </property>
-     <layout class="QVBoxLayout" name="verticalLayout_2" stretch="0">
+     <layout class="QHBoxLayout" name="horizontalLayout" stretch="3,6,10,1,1">
       <property name="spacing">
-       <number>0</number>
+       <number>6</number>
       </property>
       <property name="leftMargin">
-       <number>0</number>
+       <number>9</number>
       </property>
       <property name="topMargin">
-       <number>0</number>
+       <number>6</number>
       </property>
       <property name="rightMargin">
-       <number>0</number>
+       <number>9</number>
       </property>
       <property name="bottomMargin">
-       <number>0</number>
+       <number>6</number>
       </property>
       <item>
-       <widget class="QStackedWidget" name="stackedwidget">
+       <widget class="QLabel" name="label_logo">
         <property name="maximumSize">
          <size>
-          <width>16777215</width>
-          <height>16777215</height>
+          <width>96</width>
+          <height>36</height>
          </size>
         </property>
+        <property name="cursor">
+         <cursorShape>BlankCursor</cursorShape>
+        </property>
+        <property name="contextMenuPolicy">
+         <enum>Qt::NoContextMenu</enum>
+        </property>
+        <property name="lineWidth">
+         <number>0</number>
+        </property>
+        <property name="text">
+         <string/>
+        </property>
+        <property name="pixmap">
+         <pixmap resource="../resources/master.qrc">:/web/icon/leacesyicon.png</pixmap>
+        </property>
+        <property name="scaledContents">
+         <bool>true</bool>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+        <property name="margin">
+         <number>3</number>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="label_logonote">
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>18</pointsize>
+          <pointsize>-1</pointsize>
+          <italic>true</italic>
+          <underline>true</underline>
          </font>
         </property>
         <property name="cursor">
@@ -139,11 +201,180 @@
         <property name="contextMenuPolicy">
          <enum>Qt::NoContextMenu</enum>
         </property>
-        <property name="autoFillBackground">
-         <bool>false</bool>
+        <property name="lineWidth">
+         <number>0</number>
         </property>
-        <property name="styleSheet">
-         <string notr="true"/>
+        <property name="text">
+         <string>为中国质造添砖加瓦，共创绿色美好未来</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignBottom|Qt::AlignLeading|Qt::AlignLeft</set>
+        </property>
+        <property name="margin">
+         <number>6</number>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="label_tip">
+        <property name="cursor">
+         <cursorShape>BlankCursor</cursorShape>
+        </property>
+        <property name="contextMenuPolicy">
+         <enum>Qt::NoContextMenu</enum>
+        </property>
+        <property name="lineWidth">
+         <number>0</number>
+        </property>
+        <property name="text">
+         <string>Test prompt text is displayed</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+        </property>
+        <property name="margin">
+         <number>6</number>
+        </property>
+        <property name="Tip" stdset="0">
+         <string>normal</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="pushButton_remote">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="cursor">
+         <cursorShape>BlankCursor</cursorShape>
+        </property>
+        <property name="focusPolicy">
+         <enum>Qt::NoFocus</enum>
+        </property>
+        <property name="contextMenuPolicy">
+         <enum>Qt::NoContextMenu</enum>
+        </property>
+        <property name="layoutDirection">
+         <enum>Qt::LeftToRight</enum>
+        </property>
+        <property name="text">
+         <string/>
+        </property>
+        <property name="icon">
+         <iconset resource="../resources/master.qrc">
+          <normaloff>:/web/icon/lock.png</normaloff>:/web/icon/lock.png</iconset>
+        </property>
+        <property name="iconSize">
+         <size>
+          <width>18</width>
+          <height>18</height>
+         </size>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="pushButton_setting">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="cursor">
+         <cursorShape>BlankCursor</cursorShape>
+        </property>
+        <property name="focusPolicy">
+         <enum>Qt::NoFocus</enum>
+        </property>
+        <property name="contextMenuPolicy">
+         <enum>Qt::NoContextMenu</enum>
+        </property>
+        <property name="text">
+         <string/>
+        </property>
+        <property name="icon">
+         <iconset resource="../resources/master.qrc">
+          <normaloff>:/web/icon/settings.png</normaloff>:/web/icon/settings.png</iconset>
+        </property>
+        <property name="iconSize">
+         <size>
+          <width>18</width>
+          <height>18</height>
+         </size>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QFrame" name="frame_body">
+     <property name="cursor">
+      <cursorShape>BlankCursor</cursorShape>
+     </property>
+     <property name="contextMenuPolicy">
+      <enum>Qt::NoContextMenu</enum>
+     </property>
+     <property name="layoutDirection">
+      <enum>Qt::LeftToRight</enum>
+     </property>
+     <property name="frameShape">
+      <enum>QFrame::NoFrame</enum>
+     </property>
+     <property name="frameShadow">
+      <enum>QFrame::Plain</enum>
+     </property>
+     <property name="lineWidth">
+      <number>0</number>
+     </property>
+     <layout class="QGridLayout" name="gridLayout" rowstretch="1,99" columnstretch="3,2,3">
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>6</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <property name="spacing">
+       <number>9</number>
+      </property>
+      <item row="0" column="0">
+       <spacer name="horizontalSpacer_left">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>289</width>
+          <height>3</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item row="0" column="1">
+       <widget class="QFrame" name="frame_line">
+        <property name="maximumSize">
+         <size>
+          <width>360</width>
+          <height>3</height>
+         </size>
+        </property>
+        <property name="cursor">
+         <cursorShape>BlankCursor</cursorShape>
+        </property>
+        <property name="contextMenuPolicy">
+         <enum>Qt::NoContextMenu</enum>
+        </property>
+        <property name="layoutDirection">
+         <enum>Qt::LeftToRight</enum>
         </property>
         <property name="frameShape">
          <enum>QFrame::NoFrame</enum>
@@ -154,43 +385,52 @@
         <property name="lineWidth">
          <number>0</number>
         </property>
-        <property name="currentIndex">
-         <number>-1</number>
+        <property name="midLineWidth">
+         <number>0</number>
         </property>
+       </widget>
+      </item>
+      <item row="0" column="2">
+       <spacer name="horizontalSpacer_right">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>289</width>
+          <height>3</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item row="1" column="0" colspan="3">
+       <widget class="QStackedWidget" name="stackedWidget">
+        <property name="cursor">
+         <cursorShape>BlankCursor</cursorShape>
+        </property>
+        <property name="contextMenuPolicy">
+         <enum>Qt::NoContextMenu</enum>
+        </property>
+        <property name="lineWidth">
+         <number>0</number>
+        </property>
+        <widget class="QWidget" name="page_test">
+         <property name="cursor">
+          <cursorShape>BlankCursor</cursorShape>
+         </property>
+         <property name="contextMenuPolicy">
+          <enum>Qt::NoContextMenu</enum>
+         </property>
+        </widget>
        </widget>
       </item>
      </layout>
     </widget>
    </item>
-   <item>
-    <widget class="QFrame" name="emptryframe">
-     <property name="enabled">
-      <bool>true</bool>
-     </property>
-     <property name="font">
-      <font>
-       <family>WenQuanYi Micro Hei</family>
-      </font>
-     </property>
-     <property name="cursor">
-      <cursorShape>BlankCursor</cursorShape>
-     </property>
-     <property name="contextMenuPolicy">
-      <enum>Qt::NoContextMenu</enum>
-     </property>
-     <property name="frameShape">
-      <enum>QFrame::NoFrame</enum>
-     </property>
-     <property name="frameShadow">
-      <enum>QFrame::Plain</enum>
-     </property>
-     <property name="lineWidth">
-      <number>0</number>
-     </property>
-    </widget>
-   </item>
   </layout>
  </widget>
- <resources/>
+ <resources>
+  <include location="../resources/master.qrc"/>
+ </resources>
  <connections/>
 </ui>

@@ -6,20 +6,20 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>200</width>
-    <height>300</height>
+    <width>256</width>
+    <height>373</height>
    </rect>
   </property>
   <property name="minimumSize">
    <size>
-    <width>200</width>
-    <height>300</height>
+    <width>0</width>
+    <height>0</height>
    </size>
   </property>
   <property name="maximumSize">
    <size>
-    <width>240</width>
-    <height>360</height>
+    <width>16777215</width>
+    <height>16777215</height>
    </size>
   </property>
   <property name="font">
@@ -66,7 +66,7 @@
    <number>0</number>
   </property>
   <property name="currentIndex">
-   <number>0</number>
+   <number>2</number>
   </property>
   <property name="Outputed" stdset="0">
    <bool>false</bool>
@@ -136,7 +136,7 @@
     border: 1.2px solid rgba(229, 194, 125, 0.84);
 }</string>
    </property>
-   <layout class="QVBoxLayout" name="verticalLayout" stretch="2,6,2,2,2">
+   <layout class="QVBoxLayout" name="verticalLayout" stretch="3,6,2,2,2">
     <property name="spacing">
      <number>6</number>
     </property>
@@ -761,7 +761,7 @@
 	color: #C9C9C9;
 }</string>
    </property>
-   <layout class="QVBoxLayout" name="verticalLayout_2" stretch="1,5,1">
+   <layout class="QVBoxLayout" name="verticalLayout_2" stretch="3,10,2">
     <item>
      <widget class="QLabel" name="batterych_label">
       <property name="enabled">
@@ -799,7 +799,7 @@
      </widget>
     </item>
     <item>
-     <layout class="QGridLayout" name="gridLayout_3" rowstretch="1,1,1" columnstretch="3,4">
+     <layout class="QGridLayout" name="gridLayout_3" rowstretch="1,1,1" columnstretch="5,9">
       <property name="spacing">
        <number>6</number>
       </property>
@@ -1246,7 +1246,7 @@
 	color: #9CB8E8;
 }</string>
    </property>
-   <layout class="QVBoxLayout" name="verticalLayout_8" stretch="1,6">
+   <layout class="QVBoxLayout" name="verticalLayout_8" stretch="1,4">
     <property name="spacing">
      <number>6</number>
     </property>
@@ -1885,7 +1885,7 @@
     font-size: 12px;
 }</string>
    </property>
-   <layout class="QVBoxLayout" name="verticalLayout_7" stretch="1,6">
+   <layout class="QVBoxLayout" name="verticalLayout_7" stretch="1,4">
     <property name="spacing">
      <number>6</number>
     </property>

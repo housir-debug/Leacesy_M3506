@@ -1,5 +1,5 @@
 #include "ui_numberkeypad.h"
-#include "numberkeypad.h"
+#include "nkeypad.h"
 #include <QTimer>
 
 numberkeypad::numberkeypad(QWidget *parent) :

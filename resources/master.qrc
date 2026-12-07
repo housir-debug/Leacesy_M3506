@@ -22,5 +22,8 @@
         <file>icon/setsliders.png</file>
         <file>icon/leacesyicon.png</file>
         <file>icon/leacesylogo.png</file>
+        <file>icon/dotchart.png</file>
+        <file>icon/lock.png</file>
+        <file>icon/recycling.png</file>
     </qresource>
 </RCC>

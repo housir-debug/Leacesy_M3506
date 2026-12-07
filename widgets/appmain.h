@@ -1,5 +1,6 @@
 #pragma once
 #include <QWidget>
+#include <QElapsedTimer>
 // --- channel ---
 class UartChannelManager;
 // --- control ---
@@ -34,8 +35,20 @@ private:
     channelpage* m_ChPage{nullptr};
     Ui::Mainwindow *ui;
     // --- UI view ---
-    QGraphicsScene* scene{nullptr};
-    QGraphicsView* view{nullptr};
+    //QGraphicsScene* scene{nullptr};
+    //QGraphicsView* view{nullptr};
+
+/*protected:
+    bool event(QEvent *event) override;*/
+private:
+    QPoint m_touchPos;
+    //QElapsedTimer m_touchTimer;
+    bool m_touchPressed = false;
+    //const int TOUCH_DEBOUNCE_MS = 40;
+
+private slots:
+    void on_pushButton_setting_clicked();
+    void on_pushButton_remote_clicked();
 
 public:
     explicit Mainwindow(QWidget *parent = nullptr);

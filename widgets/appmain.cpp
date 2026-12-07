@@ -23,11 +23,11 @@ Mainwindow::Mainwindow(QWidget *parent) : QWidget(parent), ui(new Ui::Mainwindow
 {
     QString configPath = QDir(QApplication::applicationDirPath()).filePath("..");
     if (QDir(configPath).exists()) {
-        ConfigManager::setLogRules(LogLevel::Normal);
+        ConfigManager::setLogRules(LogLevel::Debug);
         BatteryModelManager::instance().loadAllModels(configPath);
 
         if (ConfigManager::init(configPath)){
-            initUi(); // testUi(); initUi();
+            testUi(); // testUi(); initUi();
             initO();
             return;
         }
@@ -59,15 +59,58 @@ Mainwindow::~Mainwindow()
     }//not inherit, mannel delete
     channels.clear();
 
-    delete view;
+    //delete view;
     delete ui;
 }
+
+/*bool Mainwindow::event(QEvent *event)
+{
+    if (event->type() == QEvent::TouchBegin || event->type() == QEvent::TouchUpdate || event->type() == QEvent::TouchEnd){
+        QTouchEvent *te = static_cast<QTouchEvent*>(event);
+        if (!te->touchPoints().isEmpty()){
+            const QRect screenRect(0,0,800,480);
+
+            auto tp = te->touchPoints().first();
+            QPoint pos = tp.pos().toPoint();
+
+            if (screenRect.contains(pos)){
+                if (tp.state() == Qt::TouchPointPressed && !m_touchPressed){
+                    m_touchPos = pos;
+                    //m_touchTimer.start();
+                    m_touchPressed = true;
+
+                    QWidget *target = childAt(m_touchPos);
+                    if(target){
+                        QMouseEvent press(QEvent::MouseButtonPress, m_touchPos, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+                        QCoreApplication::sendEvent(target, &press);
+                    }
+                }else if (tp.state() == Qt::TouchPointReleased && m_touchPressed){
+                    m_touchPressed = false;
+
+                    //qint64 dur = m_touchTimer.elapsed();
+                    //if(dur < TOUCH_DEBOUNCE_MS)
+                    //    return true;
+
+                    QWidget *target = childAt(m_touchPos);
+                    if(target){
+                        QMouseEvent release(QEvent::MouseButtonRelease, m_touchPos, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+                        QCoreApplication::sendEvent(target, &release);
+                    }
+                }// return true - 不做拖动
+            }
+
+            return true;// 消费触摸事件，避免上层重复处理
+        }
+    }
+
+    return QWidget::event(event);
+}*/
 
 void Mainwindow::initUi()
 {
     ui->setupUi(this);
 
-    m_ChPage =  new channelpage(this);
+    /*m_ChPage =  new channelpage(this);
     ui->stackedwidget->addWidget(m_ChPage);// 0
     m_ChSetPage = new channelsetting(this);
     ui->stackedwidget->addWidget(m_ChSetPage);// 1
@@ -115,10 +158,10 @@ void Mainwindow::initUi()
             }else{
                 m_RemoteOverlay->show();
             }
-        }},Qt::QueuedConnection);
+        }},Qt::QueuedConnection);*/
 
     if (Module::enable_DisPlay) {
-        scene = new QGraphicsScene(this);
+        /*scene = new QGraphicsScene(this);
         view  = new QGraphicsView(scene);//,this - don`t display
         QGraphicsProxyWidget* proxy = scene->addWidget(this);
         proxy->setFocusPolicy(Qt::NoFocus);
@@ -131,8 +174,9 @@ void Mainwindow::initUi()
         view->setDragMode(QGraphicsView::NoDrag);
         view->setFrameShape(QFrame::NoFrame);
         //view.rotate(0);
-        //this->show();
-        view->show();
+        view->show();*/
+
+        this->show();
 
         /* test UI view */
         QList<int> channels = {3, 1, 4,2,8,9,24,15,32,12,18};
@@ -151,13 +195,15 @@ void Mainwindow::testUi()
 {
     ui->setupUi(this);
 
-    channelpage* m_ChPage = new channelpage(this);
-    ui->stackedwidget->addWidget(m_ChPage);
+    this->show();
+
+    /*channelpage* m_ChPage = new channelpage(this);
+    ui->stackedWidget->addWidget(m_ChPage);*/
 
     /*channelsetting* m_ChSetPage = new channelsetting(this);
     ui->stackedwidget->addWidget(m_ChSetPage);*/
 
-    QList<int> channels = {3, 1, 4,2,8,9,24,15,32,12,18};
+    /*QList<int> channels = {3, 1, 4,2,8,9,24,15,32,12,18};
     //for (int i = 1; i <= 36; i++) {channels.append(i);}
     std::sort(channels.begin(), channels.end());
 
@@ -165,15 +211,24 @@ void Mainwindow::testUi()
         m_ChPage->update_SoftVer(ch,"1.2.3.4");
         m_ChPage->update_HardVer(ch,"4.3.2.1");
         //m_ChSetPage->update_ChEn(ch);
-    }
+    }*/
 
     /*devicesetpage* m_DeviceSetPage = new devicesetpage(this);
     ui->stackedwidget->addWidget(m_DeviceSetPage);// 2*/
 
-    qCDebug(aPMain) << "objectName:" << m_ChPage->objectName();
+    //qCDebug(aPMain) << "objectName:" << m_ChPage->objectName();
 
     //numberkeypad *key = new numberkeypad(this);
     //key->setContentsMargins(0, 0, 0, 0);
+}
+
+void Mainwindow::on_pushButton_setting_clicked()
+{
+    qCDebug(aPMain) << "点击设置按键成功";
+}
+void Mainwindow::on_pushButton_remote_clicked()
+{
+    qCDebug(aPMain) << "点击返回按键成功";
 }
 
 void Mainwindow::initO()

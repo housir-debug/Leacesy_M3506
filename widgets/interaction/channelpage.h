@@ -4,7 +4,6 @@
 namespace Ui {class channelpage;}
 
 class channelcard;
-
 class channelpage : public QWidget
 {
     Q_OBJECT
@@ -58,8 +57,9 @@ public:
 namespace ChPageCard {
 // (1138,316) 220*5=1100 1138-1100=38 38/6=6-2
 // (1280,306) 201*6=1206 1280-1206=74 74/7=10-4
-    constexpr int PageCard     = 0x06;
-    constexpr int CardSpace    = 0x06;
-    constexpr int RLMargin     = 0x16;
-    constexpr int TBMargin     = 0x03;
+// (800,382) 3*256=768 800-768=32 32/4=8 | 373 382-373=9 9/3=3
+    constexpr int PageCard     = 0x03;
+    constexpr int CardSpace    = 0x02;
+    constexpr int RLMargin     = 0x02;
+    constexpr int TBMargin     = 0x02;
 }

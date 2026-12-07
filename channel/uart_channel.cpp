@@ -54,7 +54,7 @@ void UartChannelManager::initUartchannel(quint8 ch, const QString &portName,qint
             }, Qt::DirectConnection);
 
         m_refreshTimer = new QTimer(this);
-        m_refreshTimer->setInterval(180); // ms -> 60ms < target < at will
+        m_refreshTimer->setInterval(JV6xxx::RES_WAIT_TIME + 90); // 60ms < target < at will ( >180ms )
         connect(m_refreshTimer,&QTimer::timeout,this,[this]{
             m_timeindex = (m_timeindex + 1) % m_commands.size();
             const Command &cmd = m_commands[m_timeindex];
@@ -82,7 +82,7 @@ void UartChannelManager::sendInitCommand()
        writeFrame(cmd.cmds, cmd.param, false);
 
        // disable direct call this function, will block reception
-       QTimer::singleShot(36, this, &UartChannelManager::sendInitCommand); // 36 ms
+       QTimer::singleShot(18, this, &UartChannelManager::sendInitCommand); // 18 ms
        m_initindex += 1;
    }else if(isExist){
        //m_refreshTimer->start();
@@ -167,46 +167,47 @@ void UartChannelManager::handleReadyRead()
                     if(static_cast<quint8>(m_readbuffer[lengthB + 2]) == Checksum){
                         quint16 selfCheck = (static_cast<quint16>(cmd) << 8) | func;
 
-                        if (!m_isScpi){
-                            handleNotScpicmd(selfCheck);
-                        }else if (ConfigManager::control_Mode == InterSt::CAN){
-                            if (selfCheck == JV6xxx::UartCMD::OUTP_OFF || selfCheck == JV6xxx::UartCMD::OUTP_ON){
-                                QByteArray param(1,static_cast<char>(func));
-                                emit ChannelBus::instance().to_CanServer(m_channel,0x01,param);
-                            }else{
-                                emit ChannelBus::instance().to_CanServer(m_channel, selfCheck, m_readparam);
+                        if (m_resChecked == selfCheck){
+                            if (!m_isScpi){
+                                handleNotScpicmd(selfCheck);
+                            }else if (ConfigManager::control_Mode == InterSt::CAN){
+                                if (selfCheck == JV6xxx::UartCMD::OUTP_OFF || selfCheck == JV6xxx::UartCMD::OUTP_ON){
+                                    QByteArray param(1,static_cast<char>(func));
+                                    emit ChannelBus::instance().to_CanServer(m_channel,0x01,param);
+                                }else{
+                                    emit ChannelBus::instance().to_CanServer(m_channel, selfCheck, m_readparam);
+                                }
+                            }else if(func >= JV6xxx::UartCMD::READ){
+                                handleScpiQcmd(selfCheck); // response -> SCPI
+                            }else if (static_cast<quint16>(cmd << 8) == JV6xxx::UartCMD::CalStepOffset) {
+                                handleCalibrationcmd(func); // Calresp -> SCPI
                             }
-                        }else if(m_resChecked == selfCheck && func >= JV6xxx::UartCMD::READ){
-                            handleScpiQcmd(selfCheck); // response -> SCPI
-                        }else if (static_cast<quint16>(cmd << 8) == JV6xxx::UartCMD::CalStepOffset) {
-                            handleCalibrationcmd(func); // Calresp -> SCPI
+
+                            m_outTimer->stop();
+                            m_resChecked = 0;
+                            m_waitR = false;
                         }else if (cmd == JV6xxx::Err::Error) {
                             handleErrorcmd(func); // err QString -> SCPI
-                        }else{
-                            ScpiManager::instance().processCHVoidResponse(m_channel);
                         }
 
-                        m_readbuffer.remove(0,lengthB + 4);
-                        if(!m_readbuffer.isEmpty()){
-                            handleReadyRead();
-                        }
-
-                        m_outTimer->stop();
-                        m_resChecked = 0;
-                        m_waitR = false;
+                        m_readbuffer.clear();// One action followed by another, no redundant responses.
                         sendNextCmd();
                         return; // finish.
                     }
+
+                    qCDebug(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" Check-Error: "<<m_readbuffer;
+                    m_readbuffer.clear();
+                    return;
                 }
 
-                qCDebug(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" check_end-Error: "<<m_readbuffer;
+                qCDebug(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" END-Error: "<<m_readbuffer;
                 m_readbuffer.clear();
             }
 
             return; // Insufficient length; wait to be completed.
         }
 
-        qCDebug(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" head-Error: "<<m_readbuffer;
+        qCDebug(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" HEAD-Error: "<<m_readbuffer;
         m_readbuffer.clear();
     }
 }

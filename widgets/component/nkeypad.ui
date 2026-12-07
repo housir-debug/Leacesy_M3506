@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>numberkeypad</class>
- <widget class="QFrame" name="numberkeypad">
+ <class>nkeypad</class>
+ <widget class="QFrame" name="nkeypad">
   <property name="geometry">
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>200</width>
-    <height>310</height>
+    <width>250</width>
+    <height>372</height>
    </rect>
   </property>
   <property name="minimumSize">
    <size>
-    <width>200</width>
-    <height>310</height>
+    <width>249</width>
+    <height>371</height>
    </size>
   </property>
   <property name="maximumSize">
    <size>
-    <width>240</width>
+    <width>250</width>
     <height>372</height>
    </size>
   </property>
@@ -35,13 +35,67 @@
    <enum>Qt::NoContextMenu</enum>
   </property>
   <property name="windowTitle">
-   <string>NumberKeyPad</string>
+   <string/>
   </property>
   <property name="styleSheet">
-   <string notr="true">#numberkeypad{
-	background-color: #101C30;
-	border-radius: 18px;
-	border: 2px solid #004095;
+   <string notr="true">#nkeypad{
+	background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 #071224,
+        stop:0.36 #0b2442,
+        stop:1 #082c38);
+}
+
+* {
+	font-family:&quot;WenQuanYi Micro Hei&quot;;
+	background-color: transparent;
+}#nkeypad{
+	border: 1.2px solid #4269ad;
+	border-radius: 16px;
+}
+
+#keypadframe QPushButton {
+    background-color: transparent;
+    border: 1.8px solid #1E3A5F;
+    border-radius: 9px;
+    font-weight: bold;
+	font-size: 18px;
+	color: #999999;
+}#keypadframe QPushButton:pressed {
+    background-color: #1E3A5F;
+    border-color: #1A6ECF;
+}#keypadframe QPushButton:disabled {
+    background-color: #0B1622;
+    border-color: #1A2A3A;         
+    color: #4A5A6A;                 
+}#keypadframe #btnenter{
+	color: #1A6ECF;
+}
+
+#deletebtn{
+    background-color: #102B40;
+    border: 1.2px solid #1E3A5F;
+    border-radius: 6px;
+	/*font-weight: bold;
+	font-size: 14px;
+	color: #8c2c36;*/
+}#deletebtn:pressed {
+    background-color: #1E3A5F;
+    border-color: #1A6ECF;
+}#deletebtn:disabled {
+	background-color: #0B1622;
+    border-color: #1A2A3A;         
+    /*color: #4A5A6A; */ 
+}
+
+#displayfield {
+    border: 1.2px solid #1E3A5F;
+    border-radius: 6px;
+    font-size: 14px;
+	color: #999999;
+}#displayfield:disabled {
+    background-color: #0A1424;
+    border: 0.9px solid #1A2A3A; 
+    color: #5A6A85; 
 }</string>
   </property>
   <property name="locale">
@@ -67,9 +121,9 @@
     <number>6</number>
    </property>
    <item>
-    <layout class="QHBoxLayout" name="horizontalLayout" stretch="7,3">
+    <layout class="QHBoxLayout" name="horizontalLayout" stretch="5,2">
      <property name="spacing">
-      <number>3</number>
+      <number>6</number>
      </property>
      <property name="leftMargin">
       <number>6</number>
@@ -107,7 +161,7 @@
         </font>
        </property>
        <property name="cursor">
-        <cursorShape>IBeamCursor</cursorShape>
+        <cursorShape>BlankCursor</cursorShape>
        </property>
        <property name="mouseTracking">
         <bool>false</bool>
@@ -122,20 +176,13 @@
         <bool>false</bool>
        </property>
        <property name="styleSheet">
-        <string notr="true">#displayfield {
-    background-color: #102B40;
-    border: 1px solid #1E3A5F;
-    border-radius: 6px;
-    font-size: 16px;
-	color: #E0E0E0;
-}#displayfield:disabled {
-    background-color: #0A1424;
-    border: 1px solid #1A2A3A; 
-    color: #5A6A85; 
-}</string>
+        <string notr="true"/>
+       </property>
+       <property name="maxLength">
+        <number>72</number>
        </property>
        <property name="frame">
-        <bool>true</bool>
+        <bool>false</bool>
        </property>
        <property name="alignment">
         <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
@@ -162,7 +209,6 @@
        <property name="font">
         <font>
          <family>WenQuanYi Micro Hei</family>
-         <pointsize>-1</pointsize>
          <weight>75</weight>
          <bold>true</bold>
         </font>
@@ -177,24 +223,20 @@
         <enum>Qt::NoContextMenu</enum>
        </property>
        <property name="styleSheet">
-        <string notr="true">#deletebtn{
-    background-color: #102B40;
-    border: 1px solid #1E3A5F;
-    border-radius: 6px;
-	font-weight: bold;
-	font-size: 12px;
-	color: #FF6B6B;
-}#deletebtn:pressed {
-    background-color: #1E3A5F;
-    border-color: #1A6ECF;
-}#deletebtn:disabled {
-	background-color: #0B1622;
-    border-color: #1A2A3A;         
-    color: #4A5A6A;    
-}</string>
+        <string notr="true"/>
        </property>
        <property name="text">
-        <string>DEL</string>
+        <string/>
+       </property>
+       <property name="icon">
+        <iconset resource="../../resources/master.qrc">
+         <normaloff>:/web/icon/undo.png</normaloff>:/web/icon/undo.png</iconset>
+       </property>
+       <property name="iconSize">
+        <size>
+         <width>18</width>
+         <height>18</height>
+        </size>
        </property>
       </widget>
      </item>
@@ -215,44 +257,23 @@
       <enum>Qt::NoContextMenu</enum>
      </property>
      <property name="styleSheet">
-      <string notr="true">#keypadframe {
-    background-color: transparent;
-    border: none;
-}
-
-#keypadframe QPushButton {
-    background-color: #102B40;
-    border: 1.8px solid #1E3A5F;
-    border-radius: 9px;
-    font-weight: bold;
-	font-size: 18px;
-	color: #E0E0E0;
-}#keypadframe QPushButton:disabled {
-    background-color: #0B1622;
-    border-color: #1A2A3A;         
-    color: #4A5A6A;                 
-}#keypadframe QPushButton:pressed {
-    background-color: #1E3A5F;
-    border-color: #1A6ECF;
-}#keypadframe #btnenter{
-	color: #1A6ECF;
-}</string>
+      <string notr="true"/>
      </property>
      <property name="lineWidth">
       <number>0</number>
      </property>
      <layout class="QGridLayout" name="keypadGrid">
       <property name="leftMargin">
-       <number>0</number>
+       <number>3</number>
       </property>
       <property name="topMargin">
        <number>0</number>
       </property>
       <property name="rightMargin">
-       <number>0</number>
+       <number>3</number>
       </property>
       <property name="bottomMargin">
-       <number>0</number>
+       <number>3</number>
       </property>
       <property name="spacing">
        <number>6</number>
@@ -733,6 +754,8 @@
    </item>
   </layout>
  </widget>
- <resources/>
+ <resources>
+  <include location="../../resources/master.qrc"/>
+ </resources>
  <connections/>
 </ui>
