@@ -1,60 +1,60 @@
 #pragma once
 #include <QWidget>
-#include <QElapsedTimer>
+//#include <QGraphicsView>
+//#include <QGraphicsProxyWidget>
+
 // --- channel ---
 class UartChannelManager;
-// --- control ---
 class UartServerManager;
 class CanServerManager;
 class WebServerManager;
 // --- UI page ---
-class remoteoverlay;
-class devicesetpage;
-class channelsetting;
-class channelpage;
-// --- UI view ---
-class QGraphicsScene;
-class QGraphicsView;
+class mincard;
+class duochsetpage;
+class desetpage;
+class remotepage;
 namespace Ui {class Mainwindow;}
 class Mainwindow : public QWidget
 {
     Q_OBJECT
+
+protected:
+    void mouseReleaseEvent(QMouseEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    bool event(QEvent *event) override;
+
 private:
-    // --- channel ---
+    QPoint m_startPos;
+    int m_cardmode{0};
+    bool m_isSwipeEd{false};
+    void swipeLeft();
+    void swipeRight();
+    void swipeUp();
+    void swipeDown();
+
+    bool m_isPinchEd{false};
+    void pinchEnlarge();
+    void pinchreduce();
+
+    Ui::Mainwindow *ui{nullptr};
+    /*QGraphicsScene* scene{nullptr};
+    QGraphicsView* view{nullptr};*/ /* UI rotate */
+    std::array<mincard*, 37> m_chcards{}; // 0 Not Used
+    duochsetpage* m_duoChSetPg{nullptr};
+    desetpage* m_deSetPage{nullptr};
+    remotepage* m_remotePg{nullptr};
+
     std::vector<UartChannelManager*> channels;
     std::vector<QThread*> m_chThreads;
-    // --- control ---
     UartServerManager* uartServer{nullptr};
     CanServerManager* canServer{nullptr};
     WebServerManager* webServer{nullptr};
     QThread* m_serThread{nullptr};
-    // --- UI page ---
-    remoteoverlay* m_RemoteOverlay{nullptr};
-    devicesetpage* m_DeviceSetPage{nullptr};
-    channelsetting* m_ChSetPage{nullptr};
-    channelpage* m_ChPage{nullptr};
-    Ui::Mainwindow *ui;
-    // --- UI view ---
-    //QGraphicsScene* scene{nullptr};
-    //QGraphicsView* view{nullptr};
-
-/*protected:
-    bool event(QEvent *event) override;*/
-private:
-    QPoint m_touchPos;
-    //QElapsedTimer m_touchTimer;
-    bool m_touchPressed = false;
-    //const int TOUCH_DEBOUNCE_MS = 40;
-
-private slots:
-    void on_pushButton_setting_clicked();
-    void on_pushButton_remote_clicked();
+    void initServer();
 
 public:
     explicit Mainwindow(QWidget *parent = nullptr);
     ~Mainwindow();
-
-    void initUi();
-    void testUi();
-    void initO();
+    bool hasChCard(int ch) const;
 };

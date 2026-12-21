@@ -1,7 +1,3 @@
-#include "interaction/channelsetpage.h"
-#include "interaction/devicesetpage.h"
-#include "interaction/channelpage.h"
-#include "component/remoteoverlay.h"
 #include "auxiliary/battery_model.h"
 #include "auxiliary/global_static.h"
 #include "auxiliary/signal_bus.h"
@@ -11,227 +7,122 @@
 #include "control/web_server.h"
 #include "control/can_server.h"
 #include "control/r32_server.h"
+#include "interaction/remotepage.h"
+#include "interaction/desetpage.h"
+#include "interaction/duochsetpage.h"
 #include "ui_appmain.h"
 #include "appmain.h"
-// --- QT package ---
-#include <QGraphicsProxyWidget>
-#include <QGraphicsView>
+#include <QElapsedTimer>
+#include <QGestureEvent>
 #include <QThread>
-#include <QDir>
+#include <QTimer>
 
-Mainwindow::Mainwindow(QWidget *parent) : QWidget(parent), ui(new Ui::Mainwindow)
+void Mainwindow::mouseReleaseEvent(QMouseEvent *event)
 {
-    QString configPath = QDir(QApplication::applicationDirPath()).filePath("..");
-    if (QDir(configPath).exists()) {
-        ConfigManager::setLogRules(LogLevel::Debug);
-        BatteryModelManager::instance().loadAllModels(configPath);
+    m_isSwipeEd= false;
+    event->accept();
+}
+void Mainwindow::mousePressEvent(QMouseEvent *event)
+{
+    m_startPos = event->pos();
+    m_isSwipeEd= false;
+    event->accept();
+}
+void Mainwindow::mouseMoveEvent(QMouseEvent *event)
+{
+    if (!m_isSwipeEd && !m_isPinchEd){
+        QPoint delta = event->pos() - m_startPos;
 
-        if (ConfigManager::init(configPath)){
-            testUi(); // testUi(); initUi();
-            initO();
-            return;
-        }
-
-        qCCritical(aPMain)<<"(Mainwindow)inital APP-config fail!!!";
-        return;
+        if (delta.x() < -300) {swipeLeft();}
+        else if (delta.x() > 300) {swipeRight();}
+        else if (delta.y() < -180) {swipeUp();}
+        else if (delta.y() > 180) {swipeDown();}
     }
 
-    qCCritical(aPMain)<<"(Mainwindow)APP parent path not exist!!!";
+    event->accept();
 }
-Mainwindow::~Mainwindow()
+void Mainwindow::swipeLeft()
 {
-    // stop m_serThread -> finished signed
-    if (m_serThread && m_serThread->isRunning()) {
-        m_serThread->quit();
-        m_serThread->wait(3000);
-    }//inherit this -> auto delete
+    m_isSwipeEd = true;
 
-    for (auto& t : m_chThreads) {
-        if (t && t->isRunning()) {
-            t->quit();
-            t->wait(3000);
-        }
-    }//inherit this -> auto delete
-    m_chThreads.clear();
-
-    for (UartChannelManager* ch : channels) {
-        delete ch;
-    }//not inherit, mannel delete
-    channels.clear();
-
-    //delete view;
-    delete ui;
-}
-
-/*bool Mainwindow::event(QEvent *event)
-{
-    if (event->type() == QEvent::TouchBegin || event->type() == QEvent::TouchUpdate || event->type() == QEvent::TouchEnd){
-        QTouchEvent *te = static_cast<QTouchEvent*>(event);
-        if (!te->touchPoints().isEmpty()){
-            const QRect screenRect(0,0,800,480);
-
-            auto tp = te->touchPoints().first();
-            QPoint pos = tp.pos().toPoint();
-
-            if (screenRect.contains(pos)){
-                if (tp.state() == Qt::TouchPointPressed && !m_touchPressed){
-                    m_touchPos = pos;
-                    //m_touchTimer.start();
-                    m_touchPressed = true;
-
-                    QWidget *target = childAt(m_touchPos);
-                    if(target){
-                        QMouseEvent press(QEvent::MouseButtonPress, m_touchPos, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-                        QCoreApplication::sendEvent(target, &press);
-                    }
-                }else if (tp.state() == Qt::TouchPointReleased && m_touchPressed){
-                    m_touchPressed = false;
-
-                    //qint64 dur = m_touchTimer.elapsed();
-                    //if(dur < TOUCH_DEBOUNCE_MS)
-                    //    return true;
-
-                    QWidget *target = childAt(m_touchPos);
-                    if(target){
-                        QMouseEvent release(QEvent::MouseButtonRelease, m_touchPos, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-                        QCoreApplication::sendEvent(target, &release);
-                    }
-                }// return true - 不做拖动
-            }
-
-            return true;// 消费触摸事件，避免上层重复处理
-        }
+    m_cardmode += 1;
+    if (m_cardmode > minCard::total){m_cardmode = 0;}
+    for (int ch = 1; ch < static_cast<int>(m_chcards.size()); ++ch) {
+        m_chcards[ch]->SwitchCardMode(m_cardmode);
     }
-
-    return QWidget::event(event);
-}*/
-
-void Mainwindow::initUi()
+}
+void Mainwindow::swipeRight()
 {
-    ui->setupUi(this);
+    m_isSwipeEd = true;
 
-    /*m_ChPage =  new channelpage(this);
-    ui->stackedwidget->addWidget(m_ChPage);// 0
-    m_ChSetPage = new channelsetting(this);
-    ui->stackedwidget->addWidget(m_ChSetPage);// 1
-    m_DeviceSetPage = new devicesetpage(this);
-    ui->stackedwidget->addWidget(m_DeviceSetPage);// 2
+    m_cardmode -= 1;
+    if (m_cardmode < 0){m_cardmode = minCard::total;}
+    for (int ch = 1; ch < static_cast<int>(m_chcards.size()); ++ch) {
+        m_chcards[ch]->SwitchCardMode(m_cardmode);
+    }
+}
+void Mainwindow::swipeUp()
+{
+    m_isSwipeEd = true;
 
-    QObject::connect(m_ChSetPage,&channelsetting::to_chSOC,m_ChPage,&channelpage::update_Soc,Qt::DirectConnection);
-    QObject::connect(m_ChSetPage,&channelsetting::to_chCAP,m_ChPage,&channelpage::update_Cap,Qt::DirectConnection);
-    QObject::connect(m_ChSetPage,&channelsetting::to_chpage,m_ChPage,&channelpage::update_Page,Qt::DirectConnection);
-    QObject::connect(m_ChSetPage,&channelsetting::to_chModel,m_ChPage,&channelpage::update_Model,Qt::DirectConnection);
-    QObject::connect(m_ChPage,&channelpage::jump_chsetpage,this,[this]{ui->stackedwidget->setCurrentIndex(1);}, Qt::DirectConnection);
-    QObject::connect(m_ChPage,&channelpage::jump_devicesetpage,this,[this]{ui->stackedwidget->setCurrentIndex(2);}, Qt::DirectConnection);
-    QObject::connect(m_ChSetPage,&channelsetting::backRequested,this,[this]{ui->stackedwidget->setCurrentIndex(0);}, Qt::DirectConnection);
-    QObject::connect(m_DeviceSetPage,&devicesetpage::backRequested,this,[this]{ui->stackedwidget->setCurrentIndex(0);}, Qt::DirectConnection);
-
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_svChanged,this,[this](int ch,const QString &ver){
-        m_ChPage->update_SoftVer(ch,ver);
-        m_ChSetPage->update_ChEn(ch);
-        },Qt::QueuedConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_hvChanged,this,[this](int ch,const QString &ver){
-        m_ChPage->update_HardVer(ch,ver);
-        m_ChSetPage->update_ChEn(ch);
-        },Qt::QueuedConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_VoltageChanged,m_ChPage,&channelpage::update_Voltage,Qt::QueuedConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_CurrentAndUnitChanged,m_ChPage,&channelpage::update_CurrentAndUnit,Qt::QueuedConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_RangeChanged,m_ChPage,&channelpage::update_Range,Qt::QueuedConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_StatusChanged,m_ChPage,&channelpage::update_Status,Qt::QueuedConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_cvChanged,m_ChPage,&channelpage::update_Cv,Qt::QueuedConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_ccChanged,m_ChPage,&channelpage::update_Cc,Qt::QueuedConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_ovpChanged,m_ChPage,&channelpage::update_Ovp,Qt::QueuedConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_isOutputChanged,m_ChPage,&channelpage::update_IsOutput,Qt::QueuedConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_impChanged,m_ChPage,&channelpage::update_Imp,Qt::QueuedConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::interModelUpdate,m_ChSetPage,&channelsetting::setCombModel,Qt::QueuedConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::interAcUpdate,m_DeviceSetPage,&devicesetpage::responseUpdate,Qt::QueuedConnection);
-
-    m_RemoteOverlay = new remoteoverlay(this);
-    QObject::connect(m_RemoteOverlay, &remoteoverlay::exitRemote, this, [](){
-        ConfigManager::control_Mode.store(InterSt::LOCAL);
-        }, Qt::DirectConnection);
-    QObject::connect(&ChannelBus::instance(),&ChannelBus::switchRemote,this,[this](int reface){
-        if (ConfigManager::control_Mode.load() != reface){
-            ConfigManager::control_Mode.store(reface);
-            if (reface == InterSt::LOCAL){
-                m_RemoteOverlay->hide();
-            }else{
-                m_RemoteOverlay->show();
-            }
-        }},Qt::QueuedConnection);*/
-
-    if (Module::enable_DisPlay) {
-        /*scene = new QGraphicsScene(this);
-        view  = new QGraphicsView(scene);//,this - don`t display
-        QGraphicsProxyWidget* proxy = scene->addWidget(this);
-        proxy->setFocusPolicy(Qt::NoFocus);
-        proxy->setRotation(0);
-
-        view->viewport()->setAttribute(Qt::WA_AcceptTouchEvents, false);
-        view->setViewportUpdateMode(QGraphicsView::MinimalViewportUpdate);
-        view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        view->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        view->setDragMode(QGraphicsView::NoDrag);
-        view->setFrameShape(QFrame::NoFrame);
-        //view.rotate(0);
-        view->show();*/
-
-        this->show();
-
-        /* test UI view */
-        QList<int> channels = {3, 1, 4,2,8,9,24,15,32,12,18};
-        //for (int i = 1; i <= 36; i++) {channels.append(i);}
-        std::sort(channels.begin(), channels.end());
-        for (const int ch : channels) {
-            if (m_ChPage && m_ChSetPage){
-                m_ChPage->update_SoftVer(ch,"1.2.3.4");
-                m_ChPage->update_HardVer(ch,"4.3.2.1");
-                m_ChSetPage->update_ChEn(ch);
-            }
+    if (!m_remotePg->isVisible()){
+        if (m_deSetPage->isVisible()){
+            m_deSetPage->hide();
+        }else if (!m_duoChSetPg->isVisible()){
+            m_duoChSetPg->show();
         }
     }
 }
-void Mainwindow::testUi()
+void Mainwindow::swipeDown()
 {
-    ui->setupUi(this);
+    m_isSwipeEd = true;
 
-    this->show();
-
-    /*channelpage* m_ChPage = new channelpage(this);
-    ui->stackedWidget->addWidget(m_ChPage);*/
-
-    /*channelsetting* m_ChSetPage = new channelsetting(this);
-    ui->stackedwidget->addWidget(m_ChSetPage);*/
-
-    /*QList<int> channels = {3, 1, 4,2,8,9,24,15,32,12,18};
-    //for (int i = 1; i <= 36; i++) {channels.append(i);}
-    std::sort(channels.begin(), channels.end());
-
-    for (const int ch : channels) {
-        m_ChPage->update_SoftVer(ch,"1.2.3.4");
-        m_ChPage->update_HardVer(ch,"4.3.2.1");
-        //m_ChSetPage->update_ChEn(ch);
-    }*/
-
-    /*devicesetpage* m_DeviceSetPage = new devicesetpage(this);
-    ui->stackedwidget->addWidget(m_DeviceSetPage);// 2*/
-
-    //qCDebug(aPMain) << "objectName:" << m_ChPage->objectName();
-
-    //numberkeypad *key = new numberkeypad(this);
-    //key->setContentsMargins(0, 0, 0, 0);
+    if (!m_remotePg->isVisible()){
+        if (m_duoChSetPg->isVisible()){
+            m_duoChSetPg->hide();
+        }else if (!m_deSetPage->isVisible()){
+            m_deSetPage->show();
+        }
+    }
 }
 
-void Mainwindow::on_pushButton_setting_clicked()
+bool Mainwindow::event(QEvent *event)
 {
-    qCDebug(aPMain) << "点击设置按键成功";
+    if (event->type() == QEvent::Gesture) {
+       QGestureEvent *ge = static_cast<QGestureEvent*>(event);
+       QPinchGesture *pinch = static_cast<QPinchGesture*>(ge->gesture(Qt::PinchGesture));
+
+       if (pinch) {
+           if (pinch->state() == Qt::GestureUpdated) {
+              if (!m_isPinchEd){ // not write Up, otherwise update more than once
+                  qreal sf = pinch->totalScaleFactor();
+
+                  if (sf >= 1.8) {pinchEnlarge();}
+                  else if (sf <= 0.6) {pinchreduce();}
+              }// -> return
+           }else{m_isPinchEd = false;}// other type Reset
+
+           ge->accept(pinch); // otherwise, only have Qt::GestureStarted
+           return true;
+       }
+    }
+
+    return QWidget::event(event); // not is gesture
 }
-void Mainwindow::on_pushButton_remote_clicked()
+void Mainwindow::pinchEnlarge()
 {
-    qCDebug(aPMain) << "点击返回按键成功";
+    ConfigManager::control_Mode.store(InterSt::LOCAL);
+    m_isPinchEd = true;
+    m_remotePg->show();
+}
+void Mainwindow::pinchreduce()
+{
+    ConfigManager::control_Mode.store(InterSt::LOCAL);
+    m_isPinchEd = true;
+    m_remotePg->hide();
 }
 
-void Mainwindow::initO()
+void Mainwindow::initServer()
 {
     if (Module::enable_UartCh){
         using ChannelBus_toUartCh = void (ChannelBus::*)(quint16 cmds, const QByteArray& param,bool isScpi);
@@ -284,7 +175,6 @@ void Mainwindow::initO()
     }
 
     m_serThread = new QThread(this);
-
     QObject::connect(m_serThread, &QThread::started, this,[this](){
         if (Module::enable_UartSer){
             uartServer = new UartServerManager();
@@ -299,7 +189,7 @@ void Mainwindow::initO()
 
         if (Module::enable_WebSer){
             webServer = new WebServerManager();
-            webServer->m_ChPage = m_ChPage;
+            //webServer->m_ChPage = m_ChPage;
             QObject::connect(&ChannelBus::instance(),&ChannelBus::set_network,webServer,&WebServerManager::set_network,Qt::QueuedConnection);
         }
 
@@ -315,4 +205,113 @@ void Mainwindow::initO()
 
     m_serThread->setObjectName("ServerThread");
     m_serThread->start();
+}
+
+Mainwindow::Mainwindow(QWidget *parent) : QWidget(parent),
+    ui(new Ui::Mainwindow)
+{
+    QElapsedTimer timer;
+    timer.start();
+
+    ui->setupUi(this);
+    grabGesture(Qt::PinchGesture);
+    qCDebug(aPMain)<<"UI setup: " << timer.elapsed() << "ms";
+
+    for (int ch = 1; ch <= JV6xxx::MAX_CHANAL_CNT; ++ch) {
+        mincard *card = ui->mincardpage->findChild<mincard*>(QString("frame_%1").arg(ch, 2, 10, QChar('0')));
+        card->setChannel(ch);
+        m_chcards[ch] = card;
+    }
+    if (Module::enable_DisPlay) {
+        this->showFullScreen();
+        // this->show();
+
+        /* rotate */
+        /*scene = new QGraphicsScene(this);
+        view  = new QGraphicsView(scene);//,this - don`t display
+        QGraphicsProxyWidget* proxy = scene->addWidget(this);
+        proxy->setFocusPolicy(Qt::NoFocus);
+        proxy->setRotation(0);
+
+        view->viewport()->setAttribute(Qt::WA_AcceptTouchEvents, false);
+        view->setViewportUpdateMode(QGraphicsView::MinimalViewportUpdate);
+        view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        view->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        view->setDragMode(QGraphicsView::NoDrag);
+        view->setFrameShape(QFrame::NoFrame);
+        //view.rotate(0);
+        view->show();*/
+    }
+
+    qCDebug(aPMain)<<"UI show: " << timer.elapsed() << "ms";
+    //QTimer::singleShot(0, this, [this]{ // 0 ms
+        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_isOutputChanged,this,[this](int ch, bool status){
+            if (hasChCard(ch)){m_chcards[ch]->setDigitIsOutput(status);}
+            },Qt::QueuedConnection);
+        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_VoltageChanged,this,[this](int ch,float voltage){
+            if (hasChCard(ch)){m_chcards[ch]->setDigitVoltage(voltage);}
+            },Qt::QueuedConnection);
+        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_CurrentAndUnitChanged,this,[this](int ch,float current){
+            if (hasChCard(ch)){m_chcards[ch]->setDigitCurrentAndUnit(current);}
+            },Qt::QueuedConnection);
+        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_RangeChanged,this,[this](int ch,quint8 range){
+            if (hasChCard(ch)){m_chcards[ch]->m_DigitRange = range;}
+            },Qt::QueuedConnection);
+        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_StatusChanged,this,[this](int ch,quint16 status){
+            if (hasChCard(ch)){m_chcards[ch]->setStatus(QString("%1").arg(status, 16, 2, QLatin1Char('0')));}
+            },Qt::QueuedConnection);
+        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_cvChanged,this,[this](int ch,float cv){
+            if (hasChCard(ch)){m_chcards[ch]->setDgstatusCv(cv);}
+            },Qt::QueuedConnection);
+        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_ccChanged,this,[this](int ch,float cc){
+            if (hasChCard(ch)){m_chcards[ch]->setDgstatusCc(cc);}
+            },Qt::QueuedConnection);
+        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_ovpChanged,this,[this](int ch,float ovp){
+            if (hasChCard(ch)){m_chcards[ch]->setDgstatusOvp(ovp);}
+            },Qt::QueuedConnection);
+        /*QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_impChanged,this,[this](int ch,float imp){
+            if (hasChCard(ch)){ui->label_volt->setText(QString::number(imp, 'f', 4));}
+        },Qt::QueuedConnection);*/
+
+        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_svChanged,this,[this](int ch,const QString &ver){
+            if (hasChCard(ch)){m_chcards[ch]->setSVersion(ver);}
+            },Qt::QueuedConnection);
+        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_hvChanged,this,[this](int ch,const QString &ver){
+            if (hasChCard(ch)){m_chcards[ch]->setHVersion(ver);}
+            },Qt::QueuedConnection);
+
+        m_duoChSetPg = new duochsetpage(this);
+        m_deSetPage = new desetpage(this);
+        m_remotePg = new remotepage(this);
+        initServer();
+    //});
+        qCDebug(aPMain)<<"UI all-show: " << timer.elapsed() << "ms";
+}
+Mainwindow::~Mainwindow()
+{
+    // stop m_serThread -> finished signed
+    if (m_serThread && m_serThread->isRunning()) {
+        m_serThread->quit();
+        m_serThread->wait(3000);
+    }//inherit this -> auto delete
+
+    for (auto& t : m_chThreads) {
+        if (t && t->isRunning()) {
+            t->quit();
+            t->wait(3000);
+        }
+    }//inherit this -> auto delete
+    m_chThreads.clear();
+
+    for (UartChannelManager* ch : channels) {
+        delete ch;
+    }//not inherit, mannel delete
+    channels.clear();
+
+    //delete view;
+    delete ui;
+}
+bool Mainwindow::hasChCard(int ch) const
+{
+    return ch >= 1 && ch < static_cast<int>(m_chcards.size());
 }

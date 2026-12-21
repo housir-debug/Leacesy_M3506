@@ -1,12 +1,7 @@
-#ifndef REMOTEPAGE_H
-#define REMOTEPAGE_H
-
+#pragma once
 #include <QWidget>
 
-namespace Ui {
-class remotepage;
-}
-
+namespace Ui {class remotepage;}
 class remotepage : public QWidget
 {
     Q_OBJECT
@@ -16,7 +11,5 @@ public:
     ~remotepage();
 
 private:
-    Ui::remotepage *ui;
+    Ui::remotepage *ui{nullptr};
 };
-
-#endif // REMOTEPAGE_H

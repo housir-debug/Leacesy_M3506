@@ -1,4 +1,4 @@
-#include "widgets/interaction/channelpage.h"
+//#include "widgets/interaction/channelpage.h"
 #include "auxiliary/battery_model.h"
 #include "auxiliary/global_static.h"
 #include "auxiliary/signal_bus.h"
@@ -87,7 +87,7 @@ void WebServerManager::setupHTTPRoutes()
     {
         if (m_ChPage){
             QJsonObject response;
-            response["channels"] = m_ChPage->getAllChannelsData();
+            //response["channels"] = m_ChPage->getAllChannelsData();
 
             QByteArray jsonData = QJsonDocument(response).toJson();
             sendHttpResponse(client, jsonData, "application/json");
@@ -298,7 +298,7 @@ void WebServerManager::setupWSRoutes()
         if (m_ChPage){
             QJsonObject channelData;
             channelData["type"] = "channels_response";
-            channelData["channels"] = m_ChPage->getAllChannelsData();
+            //channelData["channels"] = m_ChPage->getAllChannelsData();
             socket->sendTextMessage(QJsonDocument(channelData).toJson());
         }
     };
@@ -325,7 +325,7 @@ void WebServerManager::setupWSRoutes()
         QJsonObject response;
         QString modelName = obj["name"].toString();
 
-        if (m_ChPage && !m_ChPage->existBatteryOutPut() && BatteryModelManager::instance().removeModel(modelName)) {
+        /*if (m_ChPage && !m_ChPage->existBatteryOutPut() && BatteryModelManager::instance().removeModel(modelName)) {
             response = getModelsInfo();
             response["type"] = "model_sync";
             emit ChannelBus::instance().interModelUpdate();
@@ -334,7 +334,7 @@ void WebServerManager::setupWSRoutes()
             response["type"] = "error";
             response["message"] = QString("Now Work in Bettary mode OR Failed to delete model \"%1\"").arg(modelName);
             socket->sendTextMessage(QJsonDocument(response).toJson());
-        }
+        }*/
     };
 }
 QJsonObject  WebServerManager::getModelsInfo() const

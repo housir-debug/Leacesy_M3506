@@ -4,6 +4,7 @@
 namespace JV6xxx {
     constexpr int RES_WAIT_TIME  = 119; // ms
     constexpr int MAX_QUEUE_CNT  = 9999;
+    constexpr int MAX_CHANAL_CNT = 36;
     constexpr int Thread_CHSUM   = 0x09;
 
     constexpr quint8 HEADER_HIGH = 0xAA;

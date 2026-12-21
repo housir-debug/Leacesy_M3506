@@ -1,0 +1,310 @@
+* {
+    font-family:"WenQuanYi Micro Hei";
+    background-color: transparent;
+}QToolTip {
+    background-color: #0b1526;
+    border: 0.9px solid #4269ad;
+    padding: 3px 5px;
+    font-size:14px;
+    color: #e0e0e0;
+}
+
+QTabWidget > QWidget {
+    background-color:rgba(12,26,48,0.54);
+    border:1.2px solid rgba(55,85,130,0.54);
+    border-bottom-left-radius: 18px;
+    border-bottom-right-radius: 18px;
+    border-top:none;
+}QTabWidget::tab-bar {
+    subcontrol-position: top center;
+    subcontrol-origin: margin;
+}QTabWidget QTabBar{
+    qproperty-expanding: true;
+}QTabWidget QTabBar::tab {
+    background-color:rgba(6,6,9,0.81);
+    border:1.2px solid rgba(55,85,130,0.09);
+    border-bottom:none;
+    min-height: 36px;
+    font-weight:bold;
+    font-size:14px;
+    color:#7088ad;
+}QTabWidget QTabBar::tab:selected {
+    background-color:rgba(12,26,48,0.54);
+    border-color:rgba(55,85,130,0.54);
+    color:#c0c0c0;
+}
+
+QComboBox {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 #182f58,
+        stop:1 #122444);
+    border: 0.9px solid rgba(66,105,173,0.6);
+    border-radius:6px;
+    font-weight: bold;
+    font-size: 14px;
+    color:#94a8cc;
+}QComboBox::drop-down {
+    border: none;
+}QComboBox::down-arrow {
+    image: url(:/web/icon/down-arrow.png);
+    width: 18px;
+    height: 18px;
+}QComboBox QAbstractItemView {
+    background-color: #142442;
+    border: 0.9px solid #304b82;
+    font-weight: bold;
+    font-size: 14px;
+    color: #9CB8E8;
+    outline: none;
+}
+
+QPushButton{
+    border: 1.2px solid rgba(66,105,173,0.54);
+    border-radius: 6px;
+    font-weight: bold;
+    font-size:14px;
+    color:#94a8cc;
+}QPushButton:pressed{
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 #2c4f88,
+        stop:1 #203d6b);
+    border:1.8px solid #5284d6;
+}
+
+/* =======================================================================
+   ===                       Mainwindow                                ===
+   =======================================================================*/
+Mainwindow{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+    stop:0 #071224,
+    stop:0.36 #0b2442,
+    stop:1 #082c38);
+}
+
+/* =======================================================================
+   ===                        mincard                                  ===
+   =======================================================================*/
+mincard{
+   border: 0.9px solid #12397d;
+   border-radius: 9px;
+}mincard[pressed=true]{
+   border: 1.8px solid #5a94f0;
+}
+
+#label_ch{
+   font-weight: bold;
+   font-size: 9px;
+   color:#94b8e8;
+}
+/* ------------------------- digital - start --------------------------- */
+#frame_digital{
+   background-color: rgba(6, 6, 9, 0.36);
+   border:1.2px solid rgba(66,105,173,0.18);
+   border-radius: 9px;
+}#frame_digital[outputed=true]{
+   background-color: rgba(6, 6, 9, 0.99);
+   border-color:rgba(66,105,173,0.54);
+}#label_curr{
+   font-weight: bold;
+   font-size: 14px;
+   color:#8c2c36;
+}#frame_digital[outputed=true] #label_curr{
+   color:#d83848;
+}#label_currunit{
+   font-size: 9px;
+   color:#8c2c36;
+}#frame_digital[outputed=true] #label_currunit{
+   color:#d83848;
+}#label_volt{
+   font-weight: bold;
+   font-size: 14px;
+   color:#2c8c36;
+}#frame_digital[outputed=true] #label_volt{
+   color:#30b968;
+}#label_voltunit{
+   font-size: 9px;
+   color:#2c8c36;
+}#frame_digital[outputed=true] #label_voltunit{
+   color:#30b968;
+}
+
+#frame_digital[outputed=true] #frame_outstatus{
+   border-left: 1.2px solid #3A3A4E;
+}#frame_outstatus{
+   border-left: 0.9px solid #2A2A3E;
+}#frame_cv,#frame_cc,#frame_ovp{
+   background-color: #262639;
+   border:none;
+}#frame_cv[state=true]{
+   background: rgba(13, 175, 101, 0.72);
+}#frame_cc[state=true] {
+   background: rgba(223, 29, 50, 0.72);
+}#frame_ovp[state=true]{
+   background: rgba(229, 194, 125, 0.72);
+}
+/* ------------------------- battery - start --------------------------- */
+#frame_batthat{
+   background-color: rgba(10,20,35,0.54);
+   border-top-right-radius: 6px;
+   border-bottom-right-radius: 6px;
+}#frame_batthat[fulled=true]{
+   background: #3fa872;
+}#progressBar_batt{
+   background-color: rgba(10,20,35,0.54);
+   border-radius:6px;
+   font-weight: bold;
+   font-size: 14px;
+   color: #08101b;
+}#progressBar_batt::chunk{
+   border-radius:6px;
+}#progressBar_batt[status="high"]::chunk {
+   background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
+       stop:0 #2b7a52,
+       stop:1 #3fa872);
+}#progressBar_batt[status="mid"]::chunk {
+   background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
+       stop:0 #8e7530,
+       stop:1 #b39442);
+}#progressBar_batt[status="low"]::chunk {
+   background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
+       stop:0 #7c3038,
+       stop:1 #9e404c);
+}
+/* ------------------------- dvm - start --------------------------- */
+#frame_dvm{
+   background-color: rgba(6, 6, 9, 0.36);
+   border:1.2px solid rgba(66,105,173,0.18);
+   border-radius: 9px;
+}#label_dvm{
+   font-weight: bold;
+   font-size: 16px;
+   color:#2c8c36;
+}#label_dvmunit{
+   font-size: 9px;
+   color:#2c8c36;
+}
+/* ------------------------- version -  start --------------------------- */
+#frame_version{
+   background-color: rgba(6, 6, 9, 0.36);
+   border:1.2px solid rgba(66,105,173,0.18);
+   border-radius: 9px;
+}#label_sv, #label_hv{
+   font-size: 9px;
+   color:#6888b0;
+}#label_svalue, #label_hvalue{
+   font-weight: bold;
+   font-size: 14px;
+   color:#88a8d8;
+}
+/* ------------------------- status -  start --------------------------- */
+#statuschframe QLabel{
+   background-color:#0f1a2c;
+   font-size:6px;
+   color:#445470;
+}#statuschframe QLabel[state=true]{
+   background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+       stop:0 #284478,
+       stop:1 #1b325b);
+   color: #e4edfb;
+}
+/* ------------------------- dgstatus -  start --------------------------- */
+#frame_dgstatus{
+   background-color: rgba(6, 6, 9, 0.36);
+   border:1.2px solid rgba(66,105,173,0.18);
+   border-radius: 9px;
+}#label_cv,#label_ovp{
+   font-weight: bold;
+   font-size: 9px;
+   color:#2c8c36;
+}#label_cc{
+   font-weight: bold;
+   font-size: 9px;
+   color:#8c2c36;
+}
+/* ------------------------- select -  start --------------------------- */
+#comboBox_select {
+   font-size: 12px;
+   color: #7088ad;
+}#comboBox_select QAbstractItemView {
+   font-size: 12px;
+   color: #7088ad;
+}
+
+/* =======================================================================
+   ===                        nkeypad                                  ===
+   =======================================================================*/
+nkeypad {
+    background-color:rgba(12,26,48,0.72);
+    border: 0.9px solid #12397d;
+    border-radius: 16px;
+}
+
+#keypadframe QPushButton {
+    font-size: 18px;
+    color: #c0c0c0;
+}#keypadframe #btnenter{
+    color:#363696;
+}
+
+#displayfield {
+    border: 1.2px solid rgba(66,105,173,0.54);
+    border-radius: 6px;
+    font-size: 14px;
+    color: #e0e0e0;
+}
+
+/* =======================================================================
+   ===                       duochsetpage                              ===
+   ======================================================================= */
+#frame_selectch{
+    background-color:rgba(12,26,48,0.54);
+    border:1.2px solid rgba(55,85,130,0.54);
+    border-radius:12px;
+}#selectch_label{
+    border-left: 0.9px solid rgba(66,105,173,0.3);
+    font-size:12px;
+    font-weight: bold;
+    color:#7ca8e0;
+}#frame_chlist QPushButton {
+    background: #101826;
+    border: none;
+    border-radius: 9px;
+    font-size: 12px;
+    color: #44577b;
+}#frame_chlist QPushButton:checked {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 #335994,
+        stop:1 #244475);
+    color: #e0e0e0;
+}#pushButton_alloff{
+    color:#c99468;
+}
+
+#frame_line {
+    border-top:1.2px solid rgba(55,85,130,0.81);
+}#frame_showup {
+    background-color:rgba(12,26,48,0.54);
+    border:1.2px solid rgba(55,85,130,0.54);
+    border-bottom:none;
+    border-top-left-radius:18px;
+    border-top-right-radius:18px;
+}
+
+/* =======================================================================
+   ===                        desetpage                                ===
+   =======================================================================*/
+#tabWidget QLabel{
+    font-weight: bold;
+    font-size:12px;
+    color:#7ca8e0;
+}#tabWidget #label_sv,#tabWidget #label_hv,#tabWidget #label_mac {
+    font-weight: normal;
+    font-size:9px;
+}
+
+#tabWidget #pushButton_canid,#tabWidget #pushButton_netinform{
+    background-color: transparent;
+    border:none;
+    font-size:12px;
+    color:#7ca8e0;
+}

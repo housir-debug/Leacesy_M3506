@@ -6,6 +6,7 @@
         <file alias="html/index.html">index.html</file>
         <file alias="html/channels.html">channels.html</file>
         <file alias="html/import.html">import.html</file>
+        <file>qss/style.qss</file>
         <file>css/style.css</file>
         <file>css/index.css</file>
         <file>css/channels.css</file>
@@ -16,14 +17,10 @@
         <file>js/import.js</file>
         <file>js/header.js</file>
         <file>icon/undo.png</file>
-        <file>icon/left.png</file>
-        <file>icon/right.png</file>
         <file>icon/settings.png</file>
-        <file>icon/setsliders.png</file>
         <file>icon/leacesyicon.png</file>
         <file>icon/leacesylogo.png</file>
-        <file>icon/dotchart.png</file>
-        <file>icon/lock.png</file>
+        <file>icon/down-arrow.png</file>
         <file>icon/recycling.png</file>
     </qresource>
 </RCC>

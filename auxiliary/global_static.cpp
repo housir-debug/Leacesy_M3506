@@ -32,7 +32,9 @@ Q_LOGGING_CATEGORY(signBus,"[signBus]")
 Q_LOGGING_CATEGORY(globalSt,"[globalSt]")
 
 QStringList ConfigManager::customList= {
-    "[scpi]:",
+    "[aMain]",
+    //"[aPMain]",
+    //"[scpi]",
 };
 void ConfigManager::setLogRules(int level)
 {
@@ -86,7 +88,7 @@ quint32 ConfigManager::s_rs232BaudIndex{0};
 quint32 ConfigManager::s_canBaudIndex{0};
 
 std::unique_ptr<QSettings> ConfigManager::s_settings;
-bool ConfigManager::init(const QString &configDir)
+void ConfigManager::loadConfig(const QString &configDir)
 {
     QString fullPath = configDir + "/instrument_config.ini";
 
@@ -101,19 +103,19 @@ bool ConfigManager::init(const QString &configDir)
                 s_rs232BaudIndex = s_settings->value(ConfAddress::R23Baud).toUInt();
                 if (s_rs232BaudIndex > 7) {s_rs232BaudIndex = 0;}
 
-                return true;
+                return;
             }
 
             qCCritical(globalSt)<<"(init)already inital!!!";
-            return false;
+            return;
         }
 
         qCCritical(globalSt)<<"(init)getNetworkConfig failed!!!";
-        return false;
+        return;
     }
 
     qCCritical(globalSt)<<"(init)read config-file fail!!!";
-    return false;
+    return;
 }
 bool ConfigManager::saveNewValue(const QString &key,const QVariant &val)
 {

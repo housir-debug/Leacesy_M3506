@@ -58,7 +58,7 @@ public:
     static quint32 s_rs232BaudIndex;
     static quint32 s_canBaudIndex;
 
-    static bool init(const QString &configDir);
+    static void loadConfig(const QString &configDir);
     static bool saveNewValue(const QString &key,const QVariant &val);
     static bool getNetworkConfig();
 

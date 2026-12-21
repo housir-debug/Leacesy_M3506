@@ -6,20 +6,20 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>250</width>
-    <height>372</height>
+    <width>180</width>
+    <height>240</height>
    </rect>
   </property>
   <property name="minimumSize">
    <size>
-    <width>249</width>
-    <height>371</height>
+    <width>180</width>
+    <height>240</height>
    </size>
   </property>
   <property name="maximumSize">
    <size>
-    <width>250</width>
-    <height>372</height>
+    <width>16777215</width>
+    <height>16777215</height>
    </size>
   </property>
   <property name="font">
@@ -38,65 +38,7 @@
    <string/>
   </property>
   <property name="styleSheet">
-   <string notr="true">#nkeypad{
-	background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-        stop:0 #071224,
-        stop:0.36 #0b2442,
-        stop:1 #082c38);
-}
-
-* {
-	font-family:&quot;WenQuanYi Micro Hei&quot;;
-	background-color: transparent;
-}#nkeypad{
-	border: 1.2px solid #4269ad;
-	border-radius: 16px;
-}
-
-#keypadframe QPushButton {
-    background-color: transparent;
-    border: 1.8px solid #1E3A5F;
-    border-radius: 9px;
-    font-weight: bold;
-	font-size: 18px;
-	color: #999999;
-}#keypadframe QPushButton:pressed {
-    background-color: #1E3A5F;
-    border-color: #1A6ECF;
-}#keypadframe QPushButton:disabled {
-    background-color: #0B1622;
-    border-color: #1A2A3A;         
-    color: #4A5A6A;                 
-}#keypadframe #btnenter{
-	color: #1A6ECF;
-}
-
-#deletebtn{
-    background-color: #102B40;
-    border: 1.2px solid #1E3A5F;
-    border-radius: 6px;
-	/*font-weight: bold;
-	font-size: 14px;
-	color: #8c2c36;*/
-}#deletebtn:pressed {
-    background-color: #1E3A5F;
-    border-color: #1A6ECF;
-}#deletebtn:disabled {
-	background-color: #0B1622;
-    border-color: #1A2A3A;         
-    /*color: #4A5A6A; */ 
-}
-
-#displayfield {
-    border: 1.2px solid #1E3A5F;
-    border-radius: 6px;
-    font-size: 14px;
-	color: #999999;
-}#displayfield:disabled {
-    background-color: #0A1424;
-    border: 0.9px solid #1A2A3A; 
-    color: #5A6A85; 
-}</string>
+   <string notr="true"/>
   </property>
   <property name="locale">
    <locale language="Chinese" country="China"/>
@@ -104,10 +46,7 @@
   <property name="lineWidth">
    <number>0</number>
   </property>
-  <layout class="QVBoxLayout" name="verticalLayout" stretch="1,4">
-   <property name="spacing">
-    <number>6</number>
-   </property>
+  <layout class="QGridLayout" name="gridLayout" rowstretch="1,4" columnstretch="49,23">
    <property name="leftMargin">
     <number>6</number>
    </property>
@@ -120,129 +59,112 @@
    <property name="bottomMargin">
     <number>6</number>
    </property>
-   <item>
-    <layout class="QHBoxLayout" name="horizontalLayout" stretch="5,2">
-     <property name="spacing">
-      <number>6</number>
+   <property name="spacing">
+    <number>6</number>
+   </property>
+   <item row="0" column="0">
+    <widget class="QLineEdit" name="displayfield">
+     <property name="enabled">
+      <bool>true</bool>
      </property>
-     <property name="leftMargin">
-      <number>6</number>
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
      </property>
-     <property name="topMargin">
-      <number>6</number>
+     <property name="minimumSize">
+      <size>
+       <width>0</width>
+       <height>0</height>
+      </size>
      </property>
-     <property name="rightMargin">
-      <number>6</number>
+     <property name="font">
+      <font>
+       <family>WenQuanYi Micro Hei</family>
+      </font>
      </property>
-     <property name="bottomMargin">
-      <number>6</number>
+     <property name="cursor">
+      <cursorShape>BlankCursor</cursorShape>
      </property>
-     <item>
-      <widget class="QLineEdit" name="displayfield">
-       <property name="enabled">
-        <bool>true</bool>
-       </property>
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="minimumSize">
-        <size>
-         <width>0</width>
-         <height>0</height>
-        </size>
-       </property>
-       <property name="font">
-        <font>
-         <family>WenQuanYi Micro Hei</family>
-         <pointsize>-1</pointsize>
-        </font>
-       </property>
-       <property name="cursor">
-        <cursorShape>BlankCursor</cursorShape>
-       </property>
-       <property name="mouseTracking">
-        <bool>false</bool>
-       </property>
-       <property name="focusPolicy">
-        <enum>Qt::NoFocus</enum>
-       </property>
-       <property name="contextMenuPolicy">
-        <enum>Qt::NoContextMenu</enum>
-       </property>
-       <property name="acceptDrops">
-        <bool>false</bool>
-       </property>
-       <property name="styleSheet">
-        <string notr="true"/>
-       </property>
-       <property name="maxLength">
-        <number>72</number>
-       </property>
-       <property name="frame">
-        <bool>false</bool>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-       </property>
-       <property name="readOnly">
-        <bool>true</bool>
-       </property>
-       <property name="placeholderText">
-        <string>Please input</string>
-       </property>
-       <property name="clearButtonEnabled">
-        <bool>false</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="deletebtn">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="font">
-        <font>
-         <family>WenQuanYi Micro Hei</family>
-         <weight>75</weight>
-         <bold>true</bold>
-        </font>
-       </property>
-       <property name="cursor">
-        <cursorShape>BlankCursor</cursorShape>
-       </property>
-       <property name="focusPolicy">
-        <enum>Qt::NoFocus</enum>
-       </property>
-       <property name="contextMenuPolicy">
-        <enum>Qt::NoContextMenu</enum>
-       </property>
-       <property name="styleSheet">
-        <string notr="true"/>
-       </property>
-       <property name="text">
-        <string/>
-       </property>
-       <property name="icon">
-        <iconset resource="../../resources/master.qrc">
-         <normaloff>:/web/icon/undo.png</normaloff>:/web/icon/undo.png</iconset>
-       </property>
-       <property name="iconSize">
-        <size>
-         <width>18</width>
-         <height>18</height>
-        </size>
-       </property>
-      </widget>
-     </item>
-    </layout>
+     <property name="mouseTracking">
+      <bool>false</bool>
+     </property>
+     <property name="focusPolicy">
+      <enum>Qt::NoFocus</enum>
+     </property>
+     <property name="contextMenuPolicy">
+      <enum>Qt::NoContextMenu</enum>
+     </property>
+     <property name="acceptDrops">
+      <bool>false</bool>
+     </property>
+     <property name="styleSheet">
+      <string notr="true"/>
+     </property>
+     <property name="maxLength">
+      <number>72</number>
+     </property>
+     <property name="frame">
+      <bool>false</bool>
+     </property>
+     <property name="alignment">
+      <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+     </property>
+     <property name="readOnly">
+      <bool>true</bool>
+     </property>
+     <property name="placeholderText">
+      <string>Please input</string>
+     </property>
+     <property name="clearButtonEnabled">
+      <bool>false</bool>
+     </property>
+    </widget>
    </item>
-   <item>
+   <item row="0" column="1">
+    <widget class="QPushButton" name="deletebtn">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
+     </property>
+     <property name="font">
+      <font>
+       <family>WenQuanYi Micro Hei</family>
+       <weight>75</weight>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="cursor">
+      <cursorShape>BlankCursor</cursorShape>
+     </property>
+     <property name="focusPolicy">
+      <enum>Qt::NoFocus</enum>
+     </property>
+     <property name="contextMenuPolicy">
+      <enum>Qt::NoContextMenu</enum>
+     </property>
+     <property name="styleSheet">
+      <string notr="true"/>
+     </property>
+     <property name="text">
+      <string/>
+     </property>
+     <property name="icon">
+      <iconset resource="../../resources/master.qrc">
+       <normaloff>:/web/icon/undo.png</normaloff>:/web/icon/undo.png</iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>18</width>
+       <height>18</height>
+      </size>
+     </property>
+    </widget>
+   </item>
+   <item row="1" column="0" colspan="2">
     <widget class="QFrame" name="keypadframe">
      <property name="font">
       <font>
@@ -262,18 +184,18 @@
      <property name="lineWidth">
       <number>0</number>
      </property>
-     <layout class="QGridLayout" name="keypadGrid">
+     <layout class="QGridLayout" name="keypadGrid" rowstretch="1,1,1,1" columnstretch="1,1,1">
       <property name="leftMargin">
-       <number>3</number>
+       <number>0</number>
       </property>
       <property name="topMargin">
        <number>0</number>
       </property>
       <property name="rightMargin">
-       <number>3</number>
+       <number>0</number>
       </property>
       <property name="bottomMargin">
-       <number>3</number>
+       <number>0</number>
       </property>
       <property name="spacing">
        <number>6</number>
@@ -295,7 +217,6 @@
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>-1</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -334,7 +255,6 @@
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>-1</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -373,7 +293,6 @@
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>-1</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -412,7 +331,6 @@
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>-1</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -451,7 +369,6 @@
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>-1</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -490,7 +407,6 @@
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>-1</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -529,7 +445,6 @@
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>-1</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -568,7 +483,6 @@
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>-1</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -610,7 +524,6 @@
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>-1</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -649,7 +562,6 @@
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>-1</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -688,7 +600,6 @@
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>-1</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -727,7 +638,6 @@
         <property name="font">
          <font>
           <family>WenQuanYi Micro Hei</family>
-          <pointsize>-1</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>

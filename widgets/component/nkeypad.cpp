@@ -1,16 +1,57 @@
-#include "ui_numberkeypad.h"
+#include "ui_nkeypad.h"
 #include "nkeypad.h"
 #include <QTimer>
 
-numberkeypad::numberkeypad(QWidget *parent) :
-    QFrame(parent),
-    ui(new Ui::numberkeypad)
+void nkeypad::on_btn0_clicked(){insertText("0");}
+void nkeypad::on_btn1_clicked(){insertText("1");}
+void nkeypad::on_btn2_clicked(){insertText("2");}
+void nkeypad::on_btn3_clicked(){insertText("3");}
+void nkeypad::on_btn4_clicked(){insertText("4");}
+void nkeypad::on_btn5_clicked(){insertText("5");}
+void nkeypad::on_btn6_clicked(){insertText("6");}
+void nkeypad::on_btn7_clicked(){insertText("7");}
+void nkeypad::on_btn8_clicked(){insertText("8");}
+void nkeypad::on_btn9_clicked(){insertText("9");}
+void nkeypad::on_btndot_clicked(){insertText(".");}
+void nkeypad::on_btnenter_clicked(){insertText("↵");}
+void nkeypad::insertText(const QString &text)
+{
+    QString current = ui->displayfield->text();
+
+    if (text != "↵"){
+        int pos = ui->displayfield->cursorPosition();
+        if (pos < 0 || pos > current.length()) {pos = current.length();}
+
+        current.insert(pos, text);
+        ui->displayfield->setText(current);
+        ui->displayfield->setCursorPosition(pos + 1);
+    }else if (!current.isEmpty()){
+        emit valueEntered(current);
+        ui->displayfield->clear();
+    }
+}
+void nkeypad::on_deletebtn_clicked()
+{
+    QString current = ui->displayfield->text();
+
+    if (!current.isEmpty()){
+        int pos = ui->displayfield->cursorPosition();
+        if (pos < 0 || pos > current.length()) {pos = current.length();}
+
+        current.remove(pos - 1, 1);
+        ui->displayfield->setText(current);
+        ui->displayfield->setCursorPosition(pos - 1);
+    }
+}
+
+nkeypad::nkeypad(QWidget *parent) : QFrame(parent),
+    ui(new Ui::nkeypad)
 {
     ui->setupUi(this);
 
     m_longPressTimer = new QTimer(this);
     m_longPressTimer->setSingleShot(true);
-    m_longPressTimer->setInterval(900); // 900 ms
+    m_longPressTimer->setInterval(960); // 960 ms
 
     connect(ui->deletebtn, &QPushButton::pressed, this, [this]() {
         m_longPressTriggered = false;
@@ -29,55 +70,11 @@ numberkeypad::numberkeypad(QWidget *parent) :
         }
     }, Qt::DirectConnection);
 }
-numberkeypad::~numberkeypad()
+nkeypad::~nkeypad()
 {
     delete ui;
 }
 
-void numberkeypad::setPlaceholderText(const QString &text){ui->displayfield->setPlaceholderText(text);}
-void numberkeypad::setValue(const QString &value){ui->displayfield->setText(value);}
-QString numberkeypad::getvalue() const{return ui->displayfield->text();}
-
-void numberkeypad::on_btn0_clicked(){insertText("0");}
-void numberkeypad::on_btn1_clicked(){insertText("1");}
-void numberkeypad::on_btn2_clicked(){insertText("2");}
-void numberkeypad::on_btn3_clicked(){insertText("3");}
-void numberkeypad::on_btn4_clicked(){insertText("4");}
-void numberkeypad::on_btn5_clicked(){insertText("5");}
-void numberkeypad::on_btn6_clicked(){insertText("6");}
-void numberkeypad::on_btn7_clicked(){insertText("7");}
-void numberkeypad::on_btn8_clicked(){insertText("8");}
-void numberkeypad::on_btn9_clicked(){insertText("9");}
-void numberkeypad::on_btndot_clicked(){insertText(".");}
-void numberkeypad::on_btnenter_clicked(){insertText("↵");}
-
-void numberkeypad::on_deletebtn_clicked()
-{
-    QString current = ui->displayfield->text();
-
-    if (!current.isEmpty()){
-        int pos = ui->displayfield->cursorPosition();
-        if (pos < 0 || pos > current.length()) {pos = current.length();}
-
-        current.remove(pos - 1, 1);
-        ui->displayfield->setText(current);
-        ui->displayfield->setCursorPosition(pos - 1);
-    }
-}
-
-void numberkeypad::insertText(const QString &text)
-{
-    QString current = ui->displayfield->text();
-
-    if (text != "↵"){
-        int pos = ui->displayfield->cursorPosition();
-        if (pos < 0 || pos > current.length()) {pos = current.length();}
-
-        current.insert(pos, text);
-        ui->displayfield->setText(current);
-        ui->displayfield->setCursorPosition(pos + 1);
-    }else if (!current.isEmpty()){
-        emit valueEntered(current);
-        ui->displayfield->clear();
-    }
-}
+void nkeypad::setPlaceholderText(const QString &text){ui->displayfield->setPlaceholderText(text);}
+void nkeypad::setValue(const QString &value){ui->displayfield->setText(value);}
+QString nkeypad::getvalue() const{return ui->displayfield->text();}

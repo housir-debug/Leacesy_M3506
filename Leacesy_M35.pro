@@ -2,9 +2,9 @@ QT += core widgets serialport websockets
 
 CONFIG += c++14
 
-CONFIG(release, debug|release) {
-    DEFINES += QT_NO_DEBUG_OUTPUT
-}
+#CONFIG(release, debug|release) {
+#    DEFINES += QT_NO_DEBUG_OUTPUT
+#}
 
 # You can make your code fail to compile if it uses deprecated APIs.
 # disables all the APIs deprecated before Qt 6.0.0
@@ -36,22 +36,12 @@ HEADERS += \
     control/vxi11_server.h \
     control/vxi_protocol.h \
     control/web_server.h \
-    widgets/component/channelcard.h \
-    widgets/component/midcard.h \
     widgets/component/mincard.h \
     widgets/component/nkeypad.h \
-    widgets/component/remoteoverlay.h \
-    widgets/interaction/channelpage.h \
-    widgets/interaction/channelsetpage.h \
-    widgets/interaction/chselectpage.h \
     widgets/interaction/desetpage.h \
-    widgets/interaction/devicesetpage.h \
     widgets/appmain.h \
     widgets/interaction/duochsetpage.h \
-    widgets/interaction/midchpage.h \
-    widgets/interaction/minchpage.h \
     widgets/interaction/remotepage.h \
-    widgets/interaction/sinchsetpage.h
 
 SOURCES += \
     auxiliary/battery_model.cpp \
@@ -65,43 +55,23 @@ SOURCES += \
     control/r32_server.cpp \
     control/vxi11_server.cpp \
     control/web_server.cpp \
-    widgets/component/channelcard.cpp \
-    widgets/component/midcard.cpp \
     widgets/component/mincard.cpp \
     widgets/component/nkeypad.cpp \
-    widgets/component/remoteoverlay.cpp \
-    widgets/interaction/channelpage.cpp \
-    widgets/interaction/channelsetpage.cpp \
-    widgets/interaction/chselectpage.cpp \
     widgets/interaction/desetpage.cpp \
-    widgets/interaction/devicesetpage.cpp \
     widgets/appmain.cpp \
     thirdparty/VXI-11/vxi11core_svc.c \
     thirdparty/VXI-11/vxi11core_xdr.c \
     main.cpp \
     widgets/interaction/duochsetpage.cpp \
-    widgets/interaction/midchpage.cpp \
-    widgets/interaction/minchpage.cpp \
     widgets/interaction/remotepage.cpp \
-    widgets/interaction/sinchsetpage.cpp
 
 FORMS += \
-    #widgets/component/channelcard.ui \
-    widgets/component/midcard.ui \
     widgets/component/mincard.ui \
-    #widgets/component/remoteoverlay.ui \
-    #widgets/interaction/channelpage.ui \
-    #widgets/interaction/channelsetpage.ui \
     widgets/component/nkeypad.ui \
-    widgets/interaction/chselectpage.ui \
     widgets/interaction/desetpage.ui \
-    #widgets/interaction/devicesetpage.ui \
     widgets/appmain.ui \
     widgets/interaction/duochsetpage.ui \
-    widgets/interaction/midchpage.ui \
-    widgets/interaction/minchpage.ui \
     widgets/interaction/remotepage.ui \
-    widgets/interaction/sinchsetpage.ui
 
 RESOURCES += resources/master.qrc
 
