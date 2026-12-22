@@ -31,45 +31,33 @@ public:
     QString toolTipText();
 
     void SwitchCardMode(int mode);
-    void setChannel(int ch);
+    void setChannel(quint8 ch);
     quint8 m_Channel{0};
+    void setRange(quint8 rg);
+    quint8 m_Range{0};
+
     /* digital */
     void setDigitIsOutput(bool state);
-    bool getDigitIsOutput();
     void setDigitVoltage(float value);
-    float m_DigitVoltage{0.0f};
     void setDigitCurrentAndUnit(float value);
-    QString getDigitCuUnit() const;
-    float m_DigitCurrent{0.0f};
-    quint8 m_DigitRange{0};
     void setDigitChCv(bool state);
-    bool getDigitChCv();
     void setDigitChCc(bool state);
-    bool getDigitChCc();
     void setDigitChOvp(bool state);
-    bool getDigitChOvp();
     /* battery */
     bool m_BatteryCharge{false};
     void setBatterySOC(float value);
-    float m_BatterySOC{0.0f};
+    void setBatteryImp(float value);
     /* dvm */
     void setDVMVoltage(float value);
-    float m_DVMVoltage{0.0f};
     /* version */
     void setSVersion(const QString &ver);
-    QString getSVersion() const;
     void setHVersion(const QString &ver);
-    QString getHVersion() const;
     /* status */
-    void setStatus(const QString &status);
-    QString m_ChStatus{""};
+    void setStatus(quint16 value);
     /* dgstatus */
     void setDgstatusCv(float value);
-    float m_DgstatusCv{0.0f};
     void setDgstatusCc(float value);
-    float m_DgstatusCc{0.0f};
     void setDgstatusOvp(float value);
-    float m_DgstatusOvp{0.0f};
 };
 namespace minCard {
     enum pageMode : int {
@@ -77,9 +65,9 @@ namespace minCard {
         Battery      = 0x01,
         DVM          = 0x02,
         Version      = 0x03,
-        Status       = 0x04,
-        DgStatus     = 0x05,
-        total        = 0x05,//
+        DgStatus     = 0x04,
+        total        = 0x04,//
+        Status       = 0x05,
         Select       = 0x06,
     };
 }

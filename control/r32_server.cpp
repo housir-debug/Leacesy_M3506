@@ -4,16 +4,6 @@
 #include "r32_server.h"
 #include <QSerialPort>
 
-void UartServerManager::startLoopbackTest()
-{
-    qCDebug(r32Ser)<<"(startLoopbackTest)Starting Loopback Test.";
-    QByteArray testData(1024, 0);
-
-    m_testTimer.start();
-    m_uartServer->write(testData);
-}
-
-
 void UartServerManager::changeBaudRate()
 {
     if (m_uartServer->setBaudRate(ChannelBus::m_RS232BaudRates[ConfigManager::s_rs232BaudIndex])) {
@@ -38,7 +28,7 @@ UartServerManager::UartServerManager(QObject *parent): QObject(parent)
 
     if (m_uartServer->open(QIODevice::ReadWrite)) {
         connect(m_uartServer, &QSerialPort::errorOccurred, this, [this]() {
-            qCWarning(r32Ser)<<"(UartServerManager)Uartserver Occur Error: "<<m_uartServer->errorString();
+            qCWarning(r32Ser)<<"(UartServerManager)Occur Error: "<<m_uartServer->errorString();
             }, Qt::DirectConnection);
         connect(m_uartServer, &QSerialPort::readyRead,  this, [this](){
             // Test progressing
@@ -58,16 +48,35 @@ UartServerManager::UartServerManager(QObject *parent): QObject(parent)
 
             if (ConfigManager::isInteRemote(InterSt::RS232)){
                 m_readbuffer = m_uartServer->readAll();
-                qCDebug(r32Ser)<<"(UartServerManager)UartServer SCPI-Commend: "<< m_readbuffer;
+                qCDebug(r32Ser)<<"(UartServerManager)SCPI-Commend: "<< m_readbuffer;
 
                 m_responsebuffer = ScpiManager::instance().processCommand(m_readbuffer);
                 if (!m_responsebuffer.isEmpty()){m_uartServer->write(m_responsebuffer);}
-                qCDebug(r32Ser)<<"(UartServerManager)UartServer SCPI Response: "<<m_responsebuffer;
+                qCDebug(r32Ser)<<"(UartServerManager)SCPI-Response: "<<m_responsebuffer;
             }else{
                 QByteArray errMsg = "Device on Other inter_Remote mode!";
                 m_uartServer->write(errMsg);
             }}, Qt::DirectConnection);
 
+        // Test progressing
+        /*qCDebug(r32Ser)<<"(startLoopbackTest)Starting Loopback Test.";
+        QByteArray testData(1024, 0);
+
+        m_testTimer.start();
+        m_uartServer->write(testData);*/
         return;
+    }
+
+    qCCritical(r32Ser)<<"(UartServerManager)Open RS232-Uart failed!!!";
+}
+UartServerManager& UartServerManager::instance()
+{
+    static UartServerManager inst;
+    return inst;
+}
+void UartServerManager::stop()
+{
+    if (m_uartServer && m_uartServer->isOpen()) {
+        m_uartServer->close();
     }
 }

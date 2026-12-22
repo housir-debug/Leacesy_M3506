@@ -1,3 +1,21 @@
+/**
+ * @brief 项目入口
+ * 1、初始化运行环境;
+ * 2、初始化 APP;
+ * 3、设置app字体库;
+ * 4、加载app配置;
+ * 5、加载app全局样式表;
+ * 6、初始化app主逻辑;
+ *
+ * @par 修改记录
+ * - 2026-12-24 初始记录，基本功能已实现
+ *
+ * @version    1.0.0
+ * @date       2026-12-24
+ * @author     Ryan <rykerinter@gmail.com>
+ * @copyright  Copyright (c) 2026 Leacesy. All rights reserved.
+ */
+
 #include "auxiliary/global_static.h"
 #include "widgets/appmain.h"
 #include <QElapsedTimer>

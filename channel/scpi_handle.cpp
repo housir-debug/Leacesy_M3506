@@ -1,8 +1,6 @@
 #include "auxiliary/signal_bus.h"
 #include "scpi_handle.h"
-// --- QT package ---
 #include <QtEndian>
-#include <QFile>
 
 scpi_result_t ScpiManager::SCPI_SERBaud(scpi_t* context)
 {
@@ -58,22 +56,22 @@ scpi_result_t ScpiManager::SCPI_CANId(scpi_t* context)
 }
 scpi_result_t ScpiManager::SCPI_CANIdQ(scpi_t* context)
 {
-    SCPI_ResultInt(context, ConfigManager::s_CANid);
+    SCPI_ResultInt(context, ConfigManager::s_CANid.load());
     return SCPI_RES_OK;
 }
 
 scpi_result_t ScpiManager::SET_NETWork(scpi_t* context,int mode)
 {
     if (mode == NetMode::DHCP){
-        emit ChannelBus::instance().set_network(mode,"");
+        emit ChannelBus::instance().set_network(NetMode::DHCP,"");
         return SCPI_RES_OK;
-    }else{
-        char url[256];size_t copy_len = 0;
-        if (SCPI_ParamCopyText(context, url, sizeof(url), &copy_len, true)) {
-            QByteArray data(url, copy_len);
-            emit ChannelBus::instance().set_network(mode,data);
-            return SCPI_RES_OK;
-        }
+    }
+
+    char url[256];size_t copy_len = 0;
+    if (SCPI_ParamCopyText(context, url, sizeof(url), &copy_len, true)) {
+        QByteArray data(url, copy_len);
+        emit ChannelBus::instance().set_network(mode,data);
+        return SCPI_RES_OK;
     }
 
     return SCPI_RES_ERR;
@@ -89,7 +87,6 @@ scpi_result_t ScpiManager::SCPI_LANInfQ(scpi_t* context)
         return SCPI_RES_OK;
     }
 
-    qCWarning(scpi)<<"(SCPI_NETInform)getNetworkConfig failed!";
     return SCPI_RES_ERR;
 }
 
@@ -98,14 +95,13 @@ scpi_result_t ScpiManager::SCPI_OutputState(scpi_t* context)
 {
     scpi_bool_t OpenOut;
     if(SCPI_ParamBool(context, &OpenOut,true)){
-        quint16 cmds = OpenOut ? JV6xxx::UartCMD::OUTP_ON : JV6xxx::UartCMD::OUTP_OFF;
-        qCDebug(scpi)<<"(SCPI_OutputState)SCPI_Output OpenOut: "<<OpenOut;
+        quint16 cmds = OpenOut ? JV6xxx::OUTP_ON : JV6xxx::OUTP_OFF;
+        qCDebug(scpi)<<"(SCPI_OutputState)Param: "<<OpenOut;
         return sendQueryCmd(context,cmds,"");
     }
 
     return SCPI_RES_ERR;
 }
-
 // Measurement
 scpi_result_t ScpiManager::SCPI_MeasureFunc(scpi_t* context)
 {
@@ -116,23 +112,22 @@ scpi_result_t ScpiManager::SCPI_MeasureFunc(scpi_t* context)
         QByteArray data(1, static_cast<quint8>(choice));
         self->m_querymode = choice;
         switch (choice){
-            case 0: case 1: case 2: return sendQueryCmd(context,JV6xxx::UartCMD::SetFUNC,data);
+            case 0: case 1: case 2: return sendQueryCmd(context,JV6xxx::SetFUNC,data);
             default:return SCPI_RES_OK;
         }
     }
 
     return SCPI_RES_ERR;
 }
-
 // Calibrate
 scpi_result_t ScpiManager::SCPI_CalibrateStep(scpi_t* context)
 {
     int32_t step;
     float parameter;
     if (SCPI_ParamInt(context, &step, true)) {
-        if (step <= JV6xxx::UartCMD::CalStepItemMax && SCPI_ParamFloat(context, &parameter, true)) {
+        if (step <= JV6xxx::CalStepItemMax && SCPI_ParamFloat(context, &parameter, true)) {
             QByteArray data(4, 0);
-            quint16 cmds = JV6xxx::UartCMD::CalStepOffset | static_cast<quint16>(step);
+            quint16 cmds = JV6xxx::CalStepOffset | static_cast<quint16>(step);
             qCDebug(scpi) <<"(SCPI_CalibrateStep)step: "<<step<<" param: "<<parameter;
             qToBigEndian(parameter, reinterpret_cast<uint8_t*>(data.data()));
             return sendQueryCmd(context,cmds,data);
@@ -141,13 +136,12 @@ scpi_result_t ScpiManager::SCPI_CalibrateStep(scpi_t* context)
 
     return SCPI_RES_ERR;
 }
-// -
 scpi_result_t ScpiManager::SCPI_CalibrateStepQ(scpi_t* context)
 {
     int step;
     if (SCPI_ParamInt(context, &step, true)) {
-        if (step <= JV6xxx::UartCMD::CalStepItemMax){
-            quint16 cmds = JV6xxx::UartCMD::CalStepOffset | static_cast<quint16>(step);
+        if (step <= JV6xxx::CalStepItemMax){
+            quint16 cmds = JV6xxx::CalStepOffset | static_cast<quint16>(step);
             qCDebug(scpi) <<"(SCPI_CalibrateStepQ)Step Value: "<< step;
             return sendQueryCmd(context,cmds);
         }
@@ -155,34 +149,31 @@ scpi_result_t ScpiManager::SCPI_CalibrateStepQ(scpi_t* context)
 
     return SCPI_RES_ERR;
 }
-
 // Serial cmd query
 scpi_result_t ScpiManager::SCPI_Query(scpi_t* context)
 {
     auto* self = static_cast<ScpiManager*>(context->user_context);
-
     switch (self->m_querymode){ // Only query ,not response. Read -> response
-        case 0: return sendQueryCmd(context,JV6xxx::UartCMD::RCurrent);
-        case 1: return sendQueryCmd(context,JV6xxx::UartCMD::RDVMDC);
-        case 2: return sendQueryCmd(context,JV6xxx::UartCMD::RVoltage);
-        case 3: return sendQueryCmd(context,JV6xxx::UartCMD::RSCurrent);
-        case 4: return sendQueryCmd(context,JV6xxx::UartCMD::RBT);
-        case 5: return sendQueryCmd(context,JV6xxx::UartCMD::RHT);
-        case 6: return sendQueryCmd(context,JV6xxx::UartCMD::TMP1);
-        case 7: return sendQueryCmd(context,JV6xxx::UartCMD::TMP2);
-        case 8: return sendQueryCmd(context,JV6xxx::UartCMD::TMP3);
+        case 0: return sendQueryCmd(context,JV6xxx::RCurrent);
+        case 1: return sendQueryCmd(context,JV6xxx::RDVMDC);
+        case 2: return sendQueryCmd(context,JV6xxx::RVoltage);
+        case 3: return sendQueryCmd(context,JV6xxx::RSCurrent);
+        case 4: return sendQueryCmd(context,JV6xxx::RBT);
+        case 5: return sendQueryCmd(context,JV6xxx::RHT);
+        case 6: return sendQueryCmd(context,JV6xxx::TMP1);
+        case 7: return sendQueryCmd(context,JV6xxx::TMP2);
+        case 8: return sendQueryCmd(context,JV6xxx::TMP3);
         default:return SCPI_RES_ERR;
     }
 }
 
-// Basic execution
+/* ***************************** Basic execution ****************************** */
 scpi_result_t ScpiManager::sendBoolCmd(scpi_t* context,quint16 cmds)
 {
     scpi_bool_t OpenOut;
     if(SCPI_ParamBool(context, &OpenOut,true)){
-        qCDebug(scpi)<<"(sendBoolCmd)SCPI_Output OpenOut: "<<OpenOut;
-        quint8 swi = OpenOut ? 0x01 : 0x00;
-        QByteArray data(1, swi);
+        qCDebug(scpi)<<"(sendBoolCmd)Param: "<<OpenOut;
+        QByteArray data(1, OpenOut ? 0x01 : 0x00);
         return sendQueryCmd(context,cmds,data);
     }
 
@@ -192,8 +183,8 @@ scpi_result_t ScpiManager::sendFloatCmd(scpi_t* context,quint16 cmds)
 {
     float value;
     if (SCPI_ParamFloat(context, &value, true)) {
-        qCDebug(scpi) <<"(sendFloatCmd)Channel Set Value:"<< value;
         QByteArray data(4, 0);
+        qCDebug(scpi)<<"(sendFloatCmd)Param: "<< value;
         qToBigEndian(value, reinterpret_cast<uint8_t*>(data.data()));
         return sendQueryCmd(context,cmds,data);
     }
@@ -244,7 +235,7 @@ scpi_result_t ScpiManager::sendChoiceCmd(scpi_t* context,quint16 cmds)
 {
     int32_t choice;
     if (SCPI_ParamChoice(context, m_CmdparaChoices, &choice, true)) {
-        qCDebug(scpi) <<"(sendChoiceCmd)Channel choice: "<< choice;
+        qCDebug(scpi)<<"(sendChoiceCmd)Param choice: "<< choice;
         QByteArray data(1, static_cast<quint8>(choice));
         return sendQueryCmd(context,cmds,data);
     }
@@ -255,17 +246,15 @@ scpi_result_t ScpiManager::sendIntCmd(scpi_t* context,quint16 cmds,quint8 bytes)
 {
     int value;
     if (SCPI_ParamInt(context, &value, true)) {
-        qCDebug(scpi) <<"(sendIntCmd)Channel Set Value:"<< value;
+        qCDebug(scpi) <<"(sendIntCmd)Param: "<< value;
         QByteArray data(bytes, 0);
 
         if (bytes == 1) {
             data.append(static_cast<quint8>(value));
         }else if(bytes == 2){
-            quint16 val = static_cast<quint16>(value);
-            qToBigEndian(val, data.data());
+            qToBigEndian(static_cast<quint16>(value), data.data());
         }else{
-            int val = static_cast<int>(value); // 32 Bytes +-
-            qToBigEndian(val, data.data());
+            qToBigEndian(static_cast<int>(value), data.data());
         }
 
         return sendQueryCmd(context,cmds,data);
@@ -274,16 +263,15 @@ scpi_result_t ScpiManager::sendIntCmd(scpi_t* context,quint16 cmds,quint8 bytes)
     return SCPI_RES_ERR;
 }
 
-// ********************************* Basic helper *************************************
+/* ***************************** Basic helper ****************************** */
 scpi_result_t ScpiManager::sendQueryCmd(scpi_t* context,quint16 cmds, const QByteArray &data)
 {
     int32_t ch{0};
     if(SCPI_CommandNumbers(context, &ch, 1, -1)){ // Array 1, Default Channel -1
         // Extract only the numerical parts that are filled with "#" in the command list
         std::vector<ChannelAddress> channels;
-
         if (ch == 0){
-            channels = allChannelList();
+            channels = {{0, 0}};
         }else if(ch > 0){
             channels = {{ch, 0}};
         }else{ // -1 -> channel list
@@ -296,55 +284,45 @@ scpi_result_t ScpiManager::sendQueryCmd(scpi_t* context,quint16 cmds, const QByt
     SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
     return SCPI_RES_ERR; // SCPI_RES_ERR = -1; SCPI_RES_OK = 1
 }
-
-std::vector<ScpiManager::ChannelAddress> ScpiManager::allChannelList()
-{
-    std::vector<ChannelAddress> allList;
-
-    #define CHANNEL(n) allList.push_back({n, 0});
-    CHANNEL_COUNT
-    #undef CHANNEL
-
-    return allList;
-}
 std::vector<ScpiManager::ChannelAddress> ScpiManager::parseChannelList(scpi_t* context)
 {
+    const int MAX_DIM = 2; // SCPI standard Max 2 dimensions
     std::vector<ChannelAddress> channelList;
     scpi_parameter_t channelListParam;
-    const int MAX_DIM = 2; // SCPI standard Max 2 dimensions
 
     if (SCPI_Parameter(context, &channelListParam, true)) { // false = Unnecessary parameters
         scpi_expr_result_t result;
         scpi_bool_t isRange;
         size_t index = 0;
 
+        // 1!1:2!3 = [(1.1)(1.2)(1.3)(2.1)(2.2)(2.3)]
         int32_t valuesFrom[MAX_DIM]; // 1!1
         int32_t valuesTo[MAX_DIM];   // 2!3
-        // 1!1:2!3 = [(1.1)(1.2)(1.3)(2.1)(2.2)(2.3)]
         size_t dimensions;
 
         do {
-            result = SCPI_ExprChannelListEntry(context, &channelListParam, index,
-                                               &isRange, valuesFrom, valuesTo, MAX_DIM, &dimensions);
+            result = SCPI_ExprChannelListEntry(context, &channelListParam,
+                        index, &isRange, valuesFrom, valuesTo, MAX_DIM, &dimensions);
+
             if (result == SCPI_EXPR_OK) {
-                if (!isRange) {          // (@1)  or  (@1!2)
-                    channelList.push_back({valuesFrom[0],dimensions >= 2 ? valuesFrom[1] : 0});
-                } else {                 // (@1:5) or (@1,2)
-                    int start_ch = valuesFrom[0];
+                if (!isRange) { // (@1)  or  (@1!2)
+                    channelList.push_back({valuesFrom[0], dimensions >= 2 ? valuesFrom[1] : 0});
+                } else {        // (@1:5) or (@1,2)
                     int end_ch = valuesTo[0];
+                    int start_ch = valuesFrom[0];
                     int step_ch = (start_ch <= end_ch) ? 1 : -1;
 
                     for (int ch = start_ch; step_ch > 0 ? ch <= end_ch : ch >= end_ch; ch += step_ch) {
-                        if (dimensions >= 2) {
-                            int start_sub = valuesFrom[1];
+                        if (dimensions < 2){
+                            channelList.push_back({ch, 0});
+                        } else {
                             int end_sub = valuesTo[1];
+                            int start_sub = valuesFrom[1];
                             int step_sub = (start_sub <= end_sub) ? 1 : -1;
 
                             for (int sub = start_sub; step_sub > 0 ? sub <= end_sub : sub >= end_sub; sub += step_sub) {
                                 channelList.push_back({ch, sub});
                             }
-                        } else {
-                            channelList.push_back({ch, 0});
                         }
                     }
                 }
@@ -357,34 +335,6 @@ std::vector<ScpiManager::ChannelAddress> ScpiManager::parseChannelList(scpi_t* c
     return channelList; // emtry or true list
 }
 
-scpi_result_t ScpiManager::sendMultiCHCmd(scpi_t* context,quint16 cmds, const QByteArray &data, const std::vector<ChannelAddress> &channels)
-{
-    if (!channels.empty()) {
-        auto* self = static_cast<ScpiManager*>(context->user_context);
-        self->m_responseBuffer.append("[");
-
-        for (ChannelAddress chaddress : channels) {
-            //qCDebug(scpi)<<"(sendSingleCHCmd)Single-Channel: "<<chaddress.channel;
-            ChannelBus::instance().to_Channel(chaddress.channel,cmds,data,true);
-        }
-
-        for (size_t i = 0; i < channels.size(); ++i) {
-            if(self->m_syncCondition.wait(&self->m_syncMutex, JV6xxx::RES_WAIT_TIME+1)){
-                self->m_responseBuffer.append(QString("CH-%1:").arg(self->m_channel).toUtf8());
-                SCPI_ReadQ(context);//write value
-            }else{
-                self->m_responseBuffer.append("Null"); //write null
-            }
-            self->m_responseBuffer.append(",");
-        }
-
-        self->m_responseBuffer.chop(1); // remove ","
-        self->m_responseBuffer.append("]");
-        return SCPI_RES_OK;
-    }
-
-    return SCPI_RES_ERR;
-}
 namespace chResType
 {
     constexpr const int Void     = 0x00;
@@ -393,61 +343,89 @@ namespace chResType
     constexpr const int Float    = 0x03;
     constexpr const int String   = 0x04;
 }
+scpi_result_t ScpiManager::sendMultiCHCmd(scpi_t* context,quint16 cmds, const QByteArray &data, const std::vector<ChannelAddress> &channels)
+{
+    for (ChannelAddress chaddress : channels) {
+        ChannelBus::instance().to_Channel(chaddress.channel,cmds,data,true);
+    }
+
+    auto* self = static_cast<ScpiManager*>(context->user_context);
+    for (size_t i=0; i < channels.size(); ++i) {
+        if(self->m_syncCondition.wait(&self->m_syncMutex, JV6xxx::RES_WAIT_TIME) && self->m_ReType != chResType::Void){
+            self->m_responseBuffer.append(QString("CH-%1:").arg(self->m_ReCh).toUtf8());
+            SCPI_ReadQ(context); // write response value
+            self->m_responseBuffer.append(",");
+        } // outTime => not return
+    }
+
+    if (!self->m_responseBuffer.isEmpty()){ self->m_responseBuffer.chop(1); }
+    return SCPI_RES_OK; // remove last ","
+
+}
 void ScpiManager::SCPI_ReadQ(scpi_t* context)
 {
     auto* self = static_cast<ScpiManager*>(context->user_context);
     switch (self->m_ReType){
-        case chResType::Void: return;
         case chResType::Int: SCPI_ResultInt(context, self->m_CHIntReturn);return;
         case chResType::Bool: SCPI_ResultBool(context, self->m_CHStateReturn);return;
         case chResType::Float: SCPI_ResultFloat(context, self->m_CHFloatReturn);return;
-        case chResType::String: SCPI_ResultText(context, self->m_CHStringReturn.toUtf8().constData());return ;
-        default:qCCritical(scpi)<<"(SCPI_ReadQ)Unexpected ReType: "<< self->m_ReType;return;
+        case chResType::String: SCPI_ResultText(context, self->m_CHStringReturn.toUtf8().constData());return;
+        default:qCWarning(scpi)<<"(SCPI_ReadQ)Unexpected ReType: "<< self->m_ReType;return;
     }
 }
-// ********************************** external API **********************************
 
+/* ***************************** external API ****************************** */
 void ScpiManager::processCHVoidResponse(quint8 ch)
 {
     m_syncMutex.lock();
+
+    m_ReCh = ch;
     m_ReType = chResType::Void;
-    m_channel = ch;
+
     m_syncMutex.unlock();
     m_syncCondition.wakeAll();
 }
 void ScpiManager::processCHIntResponse(quint8 ch,int cht)
 {
     m_syncMutex.lock();
-    m_ReType = chResType::Int;
+
+    m_ReCh = ch;
     m_CHIntReturn = cht;
-    m_channel = ch;
+    m_ReType = chResType::Int;
+
     m_syncMutex.unlock();
     m_syncCondition.wakeAll();
 }
 void ScpiManager::processCHBoolResponse(quint8 ch,bool state)
 {
     m_syncMutex.lock();
-    m_ReType = chResType::Bool;
+
+    m_ReCh = ch;
     m_CHStateReturn = state;
-    m_channel = ch;
+    m_ReType = chResType::Bool;
+
     m_syncMutex.unlock();
     m_syncCondition.wakeAll();
 }
 void ScpiManager::processCHFloatResponse(quint8 ch,float chf)
 {
     m_syncMutex.lock();
-    m_ReType = chResType::Float;
+
+    m_ReCh = ch;
     m_CHFloatReturn = chf;
-    m_channel = ch;
+    m_ReType = chResType::Float;
+
     m_syncMutex.unlock();
     m_syncCondition.wakeAll();
 }
 void ScpiManager::processCHStringResponse(quint8 ch,const QString& val)
 {
     m_syncMutex.lock();
-    m_ReType = chResType::String;
+
+    m_ReCh = ch;
     m_CHStringReturn = val;
-    m_channel = ch;
+    m_ReType = chResType::String;
+
     m_syncMutex.unlock();
     m_syncCondition.wakeAll();
 }
@@ -458,14 +436,13 @@ QByteArray ScpiManager::processCommand(const QByteArray &command)
     m_responseBuffer.clear();
 
     SCPI_Input(&m_scpiContext, command.constData(), command.size());
-    return m_responseBuffer; // if not query, return emtry
+    return m_responseBuffer; // Response/Error, if is emtry, return emtry;
 }
 
-// ********************************* Initialize SCPI ********************************
-
+/* ***************************** Initialize SCPI ****************************** */
 const scpi_command_t ScpiManager::m_scpiCommands[] =
 {
-     /* IEEE Mandated Commands (SCPI std V1999.0 4.1.1) */
+     /* IEEE Mandated Commands (SCPI std V1999.0 4.1.1)  scpi_command_t => {pattern,callback,tag}*/
     { "*CLS",      SCPI_CoreCls,    0 },//清除所有状态数据结构（寄存器、错误队列）
     { "*ESE",      SCPI_CoreEse,    0 },//设置标准事件状态启用寄存器
     { "*ESE?",     SCPI_CoreEseQ,   0 },//读取标准事件状态启用寄存器
@@ -633,6 +610,7 @@ const scpi_command_t ScpiManager::m_scpiCommands[] =
 };
 const scpi_unit_def_t ScpiManager::m_scpi_units[] =
 {
+    // SCPI Param With Unit => only number
     {"V",    SCPI_UNIT_VOLT,     1},       // 伏特
     {"MV",   SCPI_UNIT_VOLT,     1e-3},    // 毫伏
     {"UV",   SCPI_UNIT_VOLT,     1e-6},    // 微伏
@@ -651,61 +629,31 @@ const scpi_unit_def_t ScpiManager::m_scpi_units[] =
     SCPI_UNITS_LIST_END
 };
 
-ScpiManager& ScpiManager::instance()
-{
-    static ScpiManager inst;
-    return inst;
-}
-ScpiManager::ScpiManager(QObject *parent) : QObject(parent)
-{
-    m_interface.flush   = staticFlush;
-    m_interface.reset   = staticReset;
-    m_interface.error   = staticError;
-    m_interface.write   = staticWrite;
-    m_interface.control = staticControl;
-
-    SCPI_Init(&m_scpiContext,
-              m_scpiCommands,
-              &m_interface,
-              m_scpi_units,
-              Device::Manufacturer,
-              Device::ModelNumber,
-              Device::Identifying,
-              Device::SoftVer,
-              m_inputBuffer,
-              sizeof(m_inputBuffer),
-              m_errorQueue,
-              sizeof(m_errorQueue) / sizeof(scpi_error_t));
-
-    m_scpiContext.user_context = this;
-}
-
 scpi_result_t ScpiManager::staticFlush(scpi_t* context)
 {
-    // Send immediately, no need for forceful pressure
-    Q_UNUSED(context);
+    Q_UNUSED(context);// Send immediately, no need for forceful pressure
+    qCDebug(scpi)<<"(staticFlush)be Invoked";
     return SCPI_RES_OK;
 }
 scpi_result_t ScpiManager::staticReset(scpi_t* context)
 {
-    Q_UNUSED(context);
-    //auto* self = static_cast<ScpiManager*>(context->user_context);
-    ChannelBus::instance().to_ChannelReset(0);
-    qCDebug(scpi) <<"(staticReset)Reset";
+    Q_UNUSED(context);//auto* self = static_cast<ScpiManager*>(context->user_context);
+    ChannelBus::instance().to_ChannelReset(0); // all - channel
+    qCDebug(scpi) <<"(staticReset)be Invoked";
     return SCPI_RES_OK;
 }
 int           ScpiManager::staticError(scpi_t* context, int_fast16_t err)
 {
-    auto* self = static_cast<ScpiManager*>(context->user_context);
     QString errorMsg = QString("{%1,'%2'}").arg(err).arg(SCPI_ErrorTranslate(err));
-    qCDebug(scpi)<<"(staticError)SCPI Error:"<< errorMsg;
+    auto* self = static_cast<ScpiManager*>(context->user_context);
+    qCDebug(scpi)<<"(staticError)content: "<< errorMsg;
     self->m_responseBuffer.append(errorMsg.toUtf8());
     return 0;
 }
 size_t        ScpiManager::staticWrite(scpi_t* context, const char* data, size_t len)
 {
     auto* self = static_cast<ScpiManager*>(context->user_context);
-    qCDebug(scpi)<<"(staticWrite)SCPI Response: "<< data;
+    qCDebug(scpi)<<"(staticWrite)content: "<< data;
     self->m_responseBuffer.append(data, len);
     return len; // Automatically add \r\n
 }
@@ -713,5 +661,36 @@ scpi_result_t ScpiManager::staticControl(scpi_t* context, scpi_ctrl_name_t ctrl,
 {
     // To accommodate the hardware interface, it is not supported.
     Q_UNUSED(context);Q_UNUSED(ctrl);Q_UNUSED(val);
+    qCDebug(scpi)<<"(staticControl)be Invoked";
     return SCPI_RES_OK;
+}
+
+ScpiManager::ScpiManager(QObject *parent) : QObject(parent)
+{
+    m_scpiContext.user_context = this;
+    m_interface.flush   = staticFlush;
+    m_interface.reset   = staticReset;
+    m_interface.error   = staticError;
+    m_interface.write   = staticWrite;
+    m_interface.control = staticControl;
+
+    SCPI_Init(
+          &m_scpiContext,
+          m_scpiCommands,
+          &m_interface,
+          m_scpi_units,
+          Device::Manufacturer,
+          Device::ModelNumber,
+          Device::Identifying,
+          Device::SoftVer,
+          m_inputBuffer,
+          sizeof(m_inputBuffer),
+          m_errorQueue,
+          sizeof(m_errorQueue) / sizeof(scpi_error_t)
+    );
+}
+ScpiManager& ScpiManager::instance()
+{
+    static ScpiManager inst;
+    return inst;
 }

@@ -1,3 +1,16 @@
+/**
+ * @brief 电池模型管理器
+ * - 保存电池模型、删除电池模型、加载电池模型
+ *
+ * @par 修改记录
+ * - 2026-12-24 初始记录，基本功能已实现
+ *
+ * @version    1.0.0
+ * @date       2026-12-24
+ * @author     Ryan <rykerinter@gmail.com>
+ * @copyright  Copyright (c) 2026 Leacesy. All rights reserved.
+ */
+
 #pragma once
 #include <QMap>
 #include <QObject>

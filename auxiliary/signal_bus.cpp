@@ -1,7 +1,30 @@
 #include "signal_bus.h"
 #include <QSerialPort>
 
-const std::vector<ChannelBus::UartConfig> ChannelBus::configs =
+constexpr std::array<quint32, 8> ChannelBus::m_RS232BaudRates =
+{
+    QSerialPort::Baud115200,//0
+    QSerialPort::Baud57600,//1
+    QSerialPort::Baud38400,//2
+    QSerialPort::Baud19200,//3
+    QSerialPort::Baud9600,//4
+    QSerialPort::Baud4800,//5
+    QSerialPort::Baud2400,//6
+    QSerialPort::Baud1200,//7
+};
+constexpr std::array<quint32, 9> ChannelBus::m_CanBaudRates =
+{
+    1000000,//0
+    800000,//1
+    500000,//2
+    250000,//3
+    125000,//4
+    100000,//5
+    50000,//6
+    20000,//7
+    10000,//8
+};
+const std::vector<UartChConfig> ChannelBus::configs =
 {
     //{"/dev/ttyS3",    QSerialPort::Baud38400, 0x01}, // debug-Uart
     /*{"/dev/ttyS4",    QSerialPort::Baud38400, 0x01},
@@ -39,44 +62,20 @@ const std::vector<ChannelBus::UartConfig> ChannelBus::configs =
     {"/dev/ttyWCH27", QSerialPort::Baud38400, 0x21},   // 33*/
     {"/dev/ttyS1",    QSerialPort::Baud38400, 0x01},   // test
 };
-constexpr std::array<quint32, 8> ChannelBus::m_RS232BaudRates =
-{
-    QSerialPort::Baud115200,//0
-    QSerialPort::Baud57600,//1
-    QSerialPort::Baud38400,//2
-    QSerialPort::Baud19200,//3
-    QSerialPort::Baud9600,//4
-    QSerialPort::Baud4800,//5
-    QSerialPort::Baud2400,//6
-    QSerialPort::Baud1200,//7
-};
-constexpr std::array<quint32, 9> ChannelBus::m_CanBaudRates =
-{
-    1000000,//0
-    800000,//1
-    500000,//2
-    250000,//3
-    125000,//4
-    100000,//5
-    50000,//6
-    20000,//7
-    10000,//8
-};
 
-void ChannelBus::to_Channel(int channel,quint16 cmds,const QByteArray& param,bool isScpi)
-{
-    switch(channel) {
-        case 0:
-            #define CHANNEL(n) emit to_UartChannel##n(cmds, param,isScpi);
-            CHANNEL_COUNT
-            #undef CHANNEL
-            return;
-        #define CHANNEL(n) case n: return emit to_UartChannel##n(cmds, param,isScpi);
-        CHANNEL_COUNT
-        #undef CHANNEL
-        default:return;
-    }
+ChannelData ChannelBus::channelData(int ch) const {
+    if (ch < 1 || ch >= static_cast<int>(m_data.size())) return ChannelData{};
+    QMutexLocker lock(&m_mutexes[ch]);
+    return m_data[ch];
 }
+
+ChannelBus& ChannelBus::instance()
+{
+    static ChannelBus inst;
+    return inst;
+}
+ChannelBus::ChannelBus(QObject *parent) : QObject(parent){}
+
 void ChannelBus::to_ChannelReset(int channel)
 {
     switch(channel) {
@@ -91,11 +90,17 @@ void ChannelBus::to_ChannelReset(int channel)
         default:return;
     }
 }
-
-ChannelBus& ChannelBus::instance()
+void ChannelBus::to_Channel(int channel,quint16 cmds,const QByteArray& param,bool isScpi)
 {
-    static ChannelBus inst;
-    return inst;
+    switch(channel) {
+        case 0:
+            #define CHANNEL(n) emit to_UartChannel##n(cmds, param,isScpi);
+            CHANNEL_COUNT
+            #undef CHANNEL
+            return;
+        #define CHANNEL(n) case n: return emit to_UartChannel##n(cmds, param,isScpi);
+        CHANNEL_COUNT
+        #undef CHANNEL
+        default:return;
+    }
 }
-ChannelBus::ChannelBus(QObject *parent) : QObject(parent)
-{}

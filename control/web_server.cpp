@@ -1,11 +1,9 @@
-//#include "widgets/interaction/channelpage.h"
 #include "auxiliary/battery_model.h"
 #include "auxiliary/global_static.h"
 #include "auxiliary/signal_bus.h"
 #include "channel/scpi_handle.h"
 #include "vxi_protocol.h"
 #include "web_server.h"
-// --- QT package ---
 #include <QWebSocketServer>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -17,18 +15,50 @@
 #include <QtMath>
 #include <QFile>
 
+const QHash<QString, QString> WebServerManager::m_mimeTypes =
+{
+    {"html",                  "text/html"},
+    {"css",                   "text/css"},
+    {"js",                    "application/javascript"},
+    {"json",                  "application/json"},
+    {"png",                   "image/png"},
+    {"jpg",                   "image/jpeg"},
+    {"svg",                   "image/svg+xml"},
+    {"ico",                   "image/x-icon"},
+    {"txt",                   "text/plain"},
+    {"xml",                   "application/xml"},
+    {"pdf",                   "application/pdf"},
+};
+const QHash<QString, QString> WebServerManager::m_staticFiles =
+{
+    {"/",                     ":/web/html/index.html"},
+    {"/index.html",           ":/web/html/index.html"},
+    {"/channels.html",        ":/web/html/channels.html"},
+    {"/import.html",          ":/web/html/import.html"},
+    {"/js/index.js",          ":/web/js/index.js"},
+    {"/js/channels.js",       ":/web/js/channels.js"},
+    {"/js/import.js",         ":/web/js/import.js"},
+    {"/js/header.js",         ":/web/js/header.js"},
+    {"/css/style.css",        ":/web/css/style.css"},
+    {"/css/index.css",        ":/web/css/index.css"},
+    {"/css/channels.css",     ":/web/css/channels.css"},
+    {"/css/import.css",       ":/web/css/import.css"},
+    {"/css/global.css",       ":/web/css/global.css"},
+    {"/icon/leacesylogo.png", ":/web/icon/leacesylogo.png"},
+    {"/icon/leacesyicon.png", ":/web/icon/leacesyicon.png"}
+};
 
 void WebServerManager::sendHttpResponse(QTcpSocket *client, const QByteArray &content,const QString &contentType, int statusCode)
 {
     QString statusText;
     switch (statusCode) {
-        case 200: statusText = "OK"; break;
-        case 204: statusText = "No Content"; break;
-        case 400: statusText = "Bad Request"; break;
-        case 404: statusText = "Not Found"; break;
-        case 405: statusText = "Method Not Allowed"; break;
-        case 500: statusText = "Internal Server Error"; break;
-        default: statusText = "OK"; break;
+        case 200: statusText = "OK";                     break;
+        case 204: statusText = "No Content";             break;
+        case 400: statusText = "Bad Request";            break;
+        case 404: statusText = "Not Found";              break;
+        case 405: statusText = "Method Not Allowed";     break;
+        case 500: statusText = "Internal Server Error";  break;
+        default:  statusText = "OK";                     break;
     }
 
     QString header = QString(
@@ -57,7 +87,7 @@ void WebServerManager::setupHTTPRoutes()
             + "</LXIDevice>\n";
 
         // Content-Type text/xml
-        sendHttpResponse(client, xmlBody, "text/xml", 200);
+        sendHttpResponse(client, xmlBody, "text/xml");
     };
     m_apiRoutes["/api/device/info"] = [this](QTcpSocket* client)
     {
@@ -72,12 +102,13 @@ void WebServerManager::setupHTTPRoutes()
     };
     m_apiRoutes["/api/scpi_commands"] = [this](QTcpSocket* client)
     {
-        QJsonObject response; QJsonArray commands;
+        QJsonArray commands;
         for (int i = 0; ScpiManager::m_scpiCommands[i].pattern != nullptr; ++i) {
             if (strlen(ScpiManager::m_scpiCommands[i].pattern) > 0) {
                 commands.append(QString::fromLatin1(ScpiManager::m_scpiCommands[i].pattern));
             }
         }
+        QJsonObject response;
         response["commands"] = commands;
 
         QByteArray jsonData = QJsonDocument(response).toJson();
@@ -85,13 +116,11 @@ void WebServerManager::setupHTTPRoutes()
     };
     m_apiRoutes["/api/channels"] = [this](QTcpSocket* client)
     {
-        if (m_ChPage){
-            QJsonObject response;
-            //response["channels"] = m_ChPage->getAllChannelsData();
+        QJsonObject response;
+        response["channels"] = getAllChannelsData();
 
-            QByteArray jsonData = QJsonDocument(response).toJson();
-            sendHttpResponse(client, jsonData, "application/json");
-        }
+        QByteArray jsonData = QJsonDocument(response).toJson();
+        sendHttpResponse(client, jsonData, "application/json");
     };
     m_apiRoutes["/api/models"] = [this](QTcpSocket* client)
     {
@@ -100,39 +129,6 @@ void WebServerManager::setupHTTPRoutes()
         sendHttpResponse(client, jsonData, "application/json");
     };
 }
-
-const QHash<QString, QString> WebServerManager::m_staticFiles =
-{
-    {"/",                     ":/web/html/index.html"},
-    {"/index.html",           ":/web/html/index.html"},
-    {"/channels.html",        ":/web/html/channels.html"},
-    {"/import.html",          ":/web/html/import.html"},
-    {"/js/index.js",          ":/web/js/index.js"},
-    {"/js/channels.js",       ":/web/js/channels.js"},
-    {"/js/import.js",         ":/web/js/import.js"},
-    {"/js/header.js",         ":/web/js/header.js"},
-    {"/css/style.css",        ":/web/css/style.css"},
-    {"/css/index.css",        ":/web/css/index.css"},
-    {"/css/channels.css",     ":/web/css/channels.css"},
-    {"/css/import.css",       ":/web/css/import.css"},
-    {"/css/global.css",       ":/web/css/global.css"},
-    {"/icon/leacesylogo.png", ":/web/icon/leacesylogo.png"},
-    {"/icon/leacesyicon.png", ":/web/icon/leacesyicon.png"}
-};
-const QHash<QString, QString> WebServerManager::m_mimeTypes =
-{
-    {"html",                  "text/html"},
-    {"css",                   "text/css"},
-    {"js",                    "application/javascript"},
-    {"json",                  "application/json"},
-    {"png",                   "image/png"},
-    {"jpg",                   "image/jpeg"},
-    {"svg",                   "image/svg+xml"},
-    {"ico",                   "image/x-icon"},
-    {"txt",                   "text/plain"},
-    {"xml",                   "application/xml"},
-    {"pdf",                   "application/pdf"},
-};
 
 WebServerManager::WebServerManager(QObject *parent) : QObject(parent)
 {
@@ -158,18 +154,20 @@ WebServerManager::WebServerManager(QObject *parent) : QObject(parent)
                         QString path = QUrl::fromPercentEncoding(parts[1].toUtf8());
                         qCDebug(webSer)<<"(WebServerManager)HTTP request: "<< parts[0] << path;
 
+                        /* Javascript progress */
                         if (m_apiRoutes.contains(path)) {
                             m_apiRoutes[path](client);
                             return;
                         }
 
+                        /* Html progress */
                         if (m_staticFiles.contains(path)) {
                             QString resourcePath = m_staticFiles[path];
                             if (!m_fileCache.contains(path)) {
                                 QFile file(resourcePath);
                                 if (!file.open(QIODevice::ReadOnly)) {
                                     qCWarning(webSer)<<"(WebServerManager)open web file: "<<resourcePath<<"failed!";
-                                    sendHttpResponse(client, "500 Internal Server Error", "text/plain", 500);
+                                    sendHttpResponse(client, "Get Html failed!", "text/plain", 500);
                                     return;
                                 }
 
@@ -182,13 +180,12 @@ WebServerManager::WebServerManager(QObject *parent) : QObject(parent)
                         }
 
                         qCWarning(webSer)<<"(WebServerManager)request route method not exist!";
-                        sendHttpResponse(client, "404 Not Found", "text/plain", 404);
+                        sendHttpResponse(client, "Not Found", "text/plain", 404);
                         return;
                     }
                 }
 
                 sendHttpResponse(client, "Please access using a web browser.", "text/plain");
-                qCDebug(webSer)<<"(WebServerManager)request format failed!";
                 }, Qt::DirectConnection);
 
             client->setObjectName(QString("%1:%2").arg(client->peerAddress().toString()).arg(client->peerPort()));
@@ -202,8 +199,7 @@ WebServerManager::WebServerManager(QObject *parent) : QObject(parent)
         },Qt::DirectConnection);
 
     if (m_httpServer->listen(QHostAddress::Any, Vxi11::HTTP_PORT)) {
-        setupHTTPRoutes(); // setup
-
+        setupHTTPRoutes(); // inital HTTP Route
         m_wsServer = new QWebSocketServer("Leacesy",QWebSocketServer::NonSecureMode, this);
         connect(m_wsServer, &QWebSocketServer::newConnection,this, [this](){
             QWebSocket* socket = m_wsServer->nextPendingConnection();
@@ -227,7 +223,7 @@ WebServerManager::WebServerManager(QObject *parent) : QObject(parent)
                             return;
                         }
 
-                        qCDebug(webSer)<<"(WebServerManager)request route method not exist!";
+                        qWarning(webSer)<<"(WebServerManager)request route method not exist!";
                     }}, Qt::DirectConnection);
 
                 socket->setObjectName(QString("%1:%2").arg(socket->peerAddress().toString()).arg(socket->peerPort()));
@@ -241,17 +237,22 @@ WebServerManager::WebServerManager(QObject *parent) : QObject(parent)
             },Qt::DirectConnection);
 
         if (m_wsServer->listen(QHostAddress::Any, Vxi11::WEB_PORT)) {
-            setupWSRoutes();
+            setupWSRoutes(); // inital WebSocket Route
             return;
         }
 
-        qCCritical(webSer)<<"(WebServerManager)m_wsServer listen failed!";
+        qCCritical(webSer)<<"(WebServerManager)WebSocketServer listen failed!!!";
         return;
     }
 
-    qCCritical(webSer)<<"(WebServerManager)m_httpServer listen failed!";
+    qCCritical(webSer)<<"(WebServerManager)HTTPServer listen failed!!!";
 }
-WebServerManager::~WebServerManager()
+WebServerManager& WebServerManager::instance()
+{
+    static WebServerManager inst;
+    return inst;
+}
+void WebServerManager::stop()
 {
     for (QTcpSocket* client : qAsConst(m_clients)) {
         if (client) {
@@ -260,6 +261,7 @@ WebServerManager::~WebServerManager()
         }
     }
     m_clients.clear();
+    if (m_httpServer){ m_httpServer->close(); }
 
     for (QWebSocket* socket : qAsConst(m_sockets)) {
         if (socket) {
@@ -268,6 +270,7 @@ WebServerManager::~WebServerManager()
         }
     }
     m_sockets.clear();
+    if (m_wsServer){ m_wsServer->close(); }
 }
 
 void WebServerManager::setupWSRoutes()
@@ -275,18 +278,19 @@ void WebServerManager::setupWSRoutes()
     m_webRoutes["scpi_command"] = [](QWebSocket* socket, const QJsonObject& obj)
     {
         QJsonObject response;
-
         if (ConfigManager::isInteRemote(InterSt::LAN_WEB)){
             QByteArray cmd = (obj["command"].toString()+"\n").toUtf8();
-            qCDebug(webSer)<<"[setupRoutes]:SCPI command received:" << cmd;
-            QByteArray res = ScpiManager::instance().processCommand(cmd);
+            qCDebug(webSer)<<"(setupWSRoutes)SCPI-Command: " << cmd;
 
+            QByteArray res = ScpiManager::instance().processCommand(cmd);
+            qCDebug(webSer)<<"(setupWSRoutes)SCPI-Response: " << cmd;
             if (!res.isEmpty()){
                 response["type"] = "scpi_response";
                 response["result"] = QString::fromUtf8(res);
                 socket->sendTextMessage(QJsonDocument(response).toJson());
-                return ;
             };
+
+            return;
         }
 
         response["type"] = "scpi_response";
@@ -295,20 +299,18 @@ void WebServerManager::setupWSRoutes()
     };
     m_webRoutes["channels_update"] = [this](QWebSocket* socket, const QJsonObject&)
     {
-        if (m_ChPage){
-            QJsonObject channelData;
-            channelData["type"] = "channels_response";
-            //channelData["channels"] = m_ChPage->getAllChannelsData();
-            socket->sendTextMessage(QJsonDocument(channelData).toJson());
-        }
+        QJsonObject channelData;
+        channelData["type"] = "channels_response";
+        channelData["channels"] = getAllChannelsData();
+        socket->sendTextMessage(QJsonDocument(channelData).toJson());
     };
     m_webRoutes["model_upload"] = [this](QWebSocket* socket, const QJsonObject& obj)
     {
-        QJsonObject response;
         QJsonObject content = obj["content"].toObject();
         QString modelName = content["name"].toString();
         QJsonArray modelData = content["data"].toArray();
 
+        QJsonObject response;
         if (addModelFromNetwork(modelName,modelData)) {
             response = getModelsInfo();
             response["type"] = "model_sync";
@@ -322,33 +324,62 @@ void WebServerManager::setupWSRoutes()
     };
     m_webRoutes["model_delete"] = [this](QWebSocket* socket, const QJsonObject& obj)
     {
-        QJsonObject response;
         QString modelName = obj["name"].toString();
 
-        /*if (m_ChPage && !m_ChPage->existBatteryOutPut() && BatteryModelManager::instance().removeModel(modelName)) {
+        QJsonObject response;
+        if (BatteryModelManager::instance().removeModel(modelName)) {
             response = getModelsInfo();
             response["type"] = "model_sync";
             emit ChannelBus::instance().interModelUpdate();
             socket->sendTextMessage(QJsonDocument(response).toJson());
         }else {
             response["type"] = "error";
-            response["message"] = QString("Now Work in Bettary mode OR Failed to delete model \"%1\"").arg(modelName);
+            response["message"] = QString("Failed to delete model \"%1\"").arg(modelName);
             socket->sendTextMessage(QJsonDocument(response).toJson());
-        }*/
+        }
     };
 }
+bool WebServerManager::addModelFromNetwork(const QString &modelName, const QJsonArray &modelData)
+{
+    if (!BatteryModelManager::instance().m_models.contains(modelName)) {
+        QVector<BatteryDataPoint> pts;
+        for (const auto &item : modelData) {
+            if (!item.isNull() && item.isObject()) {
+                QJsonObject pointObj = item.toObject();
+                if (pointObj.contains("soc") && pointObj.contains("ocv") && pointObj.contains("imp")) {
+                    BatteryDataPoint point;
+                    point.soc = pointObj["soc"].toDouble();
+                    point.ocv = pointObj["ocv"].toDouble();
+                    point.imp = pointObj["imp"].toDouble();
+                    pts.append(point);
+                    continue;
+                }
+
+                qCWarning(webSer)<<"(addModelFromNetwork)Parameter lack error!";
+                return false;
+            }
+
+            qCWarning(webSer)<<"(addModelFromNetwork)Parameter model format error!";
+            return false;
+        }
+
+        // model->name = modelName;   saveModel to set model->name
+        return BatteryModelManager::instance().saveModel(pts, modelName);
+    }
+
+    qCWarning(webSer)<<"(addModelFromNetwork)model existed!";
+    return false;
+}
+
 QJsonObject  WebServerManager::getModelsInfo() const
 {
-    QJsonObject result;
     QJsonArray modelsArray;
-
     for (auto it = BatteryModelManager::instance().m_models.begin(); it != BatteryModelManager::instance().m_models.end(); ++it) {
         QJsonObject modelInfo;
         modelInfo["name"] = it.key();
 
         QJsonArray dataArray;
         const auto &model = it.value();
-
         for (const auto &point : model) {
             QJsonObject pointObj;
             pointObj["soc"] = std::round(point.soc * 10.0) / 10.0;
@@ -361,44 +392,34 @@ QJsonObject  WebServerManager::getModelsInfo() const
         modelsArray.append(modelInfo);
     }
 
+    QJsonObject result;
     result["models"] = modelsArray;
     result["status"] = "success";
     return result;
 }
-bool WebServerManager::addModelFromNetwork(const QString &modelName, const QJsonArray &modelData)
+QJsonArray WebServerManager::getAllChannelsData()
 {
-    if (!BatteryModelManager::instance().m_models.contains(modelName)) {
-         QVector<BatteryDataPoint> pts;
+    QJsonArray channels;
+    for (int ch = 1; ch <= JV6xxx::MAX_CHANAL_CNT; ++ch) {
+        auto it = ChannelBus::instance().channelData(ch);
 
-        for (const auto &item : modelData) {
-            if (!item.isNull() && item.isObject()) {
-                QJsonObject pointObj = item.toObject();
-
-                if (pointObj.contains("soc") && pointObj.contains("ocv") && pointObj.contains("imp")) {
-                    BatteryDataPoint point;
-                    point.soc = pointObj["soc"].toDouble();
-                    point.ocv = pointObj["ocv"].toDouble();
-                    point.imp = pointObj["imp"].toDouble();
-                    pts.append(point);
-                    continue;
-                }
-
-                qCWarning(webSer)<< "(addModelFromNetwork)Parameter lack error!";
-                return false;
-            }
-
-            qCWarning(webSer)<< "(addModelFromNetwork)Parameter model format error!";
-            return false;
-        }
-
-        // model->name = modelName;   saveModel to set model->name
-        return BatteryModelManager::instance().saveModel(pts, modelName);
+        QJsonObject channel;
+        channel["channel"] = ch;
+        channel["isOutput"] = it.IsOutput;
+        channel["voltage"] = it.DigitVoltage;
+        channel["current"] = it.DigitCurrent;
+        channel["current_unit"] = it.DigitUnit;
+        channel["cvSetpoint"] = it.DgstatusCv;
+        channel["cvstatus"] = it.DgstateCv;
+        channel["ccSetpoint"] = it.DgstatusCc;
+        channel["ccstatus"] = it.DgstateCc;
+        channel["ovSetpoint"] = it.DgstatusOvp;
+        channel["ovpstatus"] = it.DgstateOvp;
+        channels.append(channel);
     }
 
-    qCWarning(webSer)<<"(addModelFromNetwork)model incorrect!";
-    return false;
+    return channels;
 }
-
 void WebServerManager::set_network(int mode,const QString& str)
 {
     QFile file("/etc/network/interfaces");
@@ -474,6 +495,6 @@ void WebServerManager::set_network(int mode,const QString& str)
         return;
     }
 
-    qCWarning(webSer)<< "(set_network)Cannot open interfaces file for writing!";
+    qCWarning(webSer)<< "(set_network)failed open interfaces file!";
     return;
 }

@@ -3,32 +3,32 @@
 #include "uart_protocol.h"
 #include "uart_channel.h"
 #include "scpi_handle.h"
-// --- QT package ---
 #include <QSerialPort>
 #include <QtEndian>
 #include <QTimer>
 
-const QVector<UartChannelManager::Command> UartChannelManager::m_commands =
+const QVector<UartChCmd> UartChannelManager::m_initCommands =
 {
-    {QCmd(JV6xxx::UartCMD::RVoltage), "",false},// voltage
-    {QCmd(JV6xxx::UartCMD::RCurrent), "",false},// current
-    {QCmd(JV6xxx::UartCMD::StaREG), "",false},// status
+    {QCmd(JV6xxx::SV), "",false},// query software
+    {QCmd(JV6xxx::HV), "",false},// query Hardware
+    {JV6xxx::OUTP_OFF, "",false},// Turnoff output
+    {JV6xxx::VOLT, QByteArray::fromHex("00 00 00 00"),false},// set cv =0
+    {JV6xxx::CURR, QByteArray::fromHex("3f 80 00 00"),false},// set cc =1
+    {JV6xxx::IMP, QByteArray::fromHex("00 00 00 00"),false},// set Output impedance =0 -> cv model
+    {JV6xxx::OVP, QByteArray::fromHex("41 00 00 00"),false},// set ovp =8
+    {JV6xxx::NPLC, QByteArray::fromHex("3f 80 00 00"),false},// set NPLC =1
+    {JV6xxx::CurrRANG, QByteArray::fromHex("00"),false},// set A Unit
+    {JV6xxx::AverCount, QByteArray::fromHex("01"),false},// set measure average =1
+    {JV6xxx::SwePOIN, QByteArray::fromHex("00 01"),false},// set Output impedance step =1
+    {JV6xxx::SweTINT, QByteArray::fromHex("37 82 dc bf"),false},// set Tint =1.56e-05
+    {JV6xxx::CurrRangTIM, QByteArray::fromHex("42 03 11 68"),false},// set relarge =32.767
 };
-const QVector<UartChannelManager::Command> UartChannelManager::m_initCommands =
+const QVector<UartChCmd> UartChannelManager::m_commands =
 {
-    {QCmd(JV6xxx::UartCMD::SV), "",false},// query software
-    {QCmd(JV6xxx::UartCMD::HV), "",false},// query Hardware
-    {JV6xxx::UartCMD::OUTP_OFF, "",false},// Turnoff output
-    {JV6xxx::UartCMD::VOLT, QByteArray::fromHex("00 00 00 00"),false},// set cv =0
-    {JV6xxx::UartCMD::CURR, QByteArray::fromHex("3f 80 00 00"),false},// set cc =1
-    {JV6xxx::UartCMD::IMP, QByteArray::fromHex("00 00 00 00"),false},// set Output impedance =0 -> cv model
-    {JV6xxx::UartCMD::OVP, QByteArray::fromHex("41 00 00 00"),false},// set ovp =8
-    {JV6xxx::UartCMD::NPLC, QByteArray::fromHex("3f 80 00 00"),false},// set NPLC =1
-    {JV6xxx::UartCMD::CurrRANG, QByteArray::fromHex("00"),false},// set A Unit
-    {JV6xxx::UartCMD::AverCount, QByteArray::fromHex("01"),false},// set measure average =1
-    {JV6xxx::UartCMD::SwePOIN, QByteArray::fromHex("00 01"),false},// set Output impedance step =1
-    {JV6xxx::UartCMD::SweTINT, QByteArray::fromHex("37 82 dc bf"),false},// set Tint =1.56e-05
-    {JV6xxx::UartCMD::CurrRangTIM, QByteArray::fromHex("42 03 11 68"),false},// set relarge =32.767
+    {QCmd(JV6xxx::RVoltage), "",false},// voltage
+    {QCmd(JV6xxx::RCurrent), "",false},// current
+    {QCmd(JV6xxx::StaREG), "",false},// status
+    {QCmd(JV6xxx::RDVMDC), "",false},// dvm
 };
 
 void UartChannelManager::initUartchannel(quint8 ch, const QString &portName,qint32 baudRate)
@@ -54,11 +54,12 @@ void UartChannelManager::initUartchannel(quint8 ch, const QString &portName,qint
             }, Qt::DirectConnection);
 
         m_refreshTimer = new QTimer(this);
-        m_refreshTimer->setInterval(JV6xxx::RES_WAIT_TIME + 90); // 60ms < target < at will ( >180ms )
+        m_refreshTimer->setSingleShot(true);
+        m_refreshTimer->setInterval(JV6xxx::POLLING_TIME); // 60ms < target < at will ( >180ms )
         connect(m_refreshTimer,&QTimer::timeout,this,[this]{
             m_timeindex = (m_timeindex + 1) % m_commands.size();
-            const Command &cmd = m_commands[m_timeindex];
-            writeFrame(cmd.cmds, cmd.param, false);
+            const UartChCmd &cmd = m_commands[m_timeindex];
+            writeFrame(cmd.cmds, cmd.param, cmd.isScpi);
             }, Qt::DirectConnection);
 
         m_outTimer = new QTimer(this);
@@ -66,6 +67,7 @@ void UartChannelManager::initUartchannel(quint8 ch, const QString &portName,qint
         m_outTimer->setInterval(JV6xxx::RES_WAIT_TIME);
         connect(m_outTimer, &QTimer::timeout, this, [this]{
             qCDebug(uartCh)<<"(initUartchannel)Ch_"<<m_channel<<" wait-Response outTime";
+            m_timeoutnmb += 1;
             m_waitR = false;
             sendNextCmd();
             }, Qt::DirectConnection);
@@ -74,33 +76,25 @@ void UartChannelManager::initUartchannel(quint8 ch, const QString &portName,qint
         sendInitCommand();
         return;
     }
+
+    qCCritical(uartCh)<<"(initUartchannel)Channel_"<<m_channel<<" Open Uart failed!!!";
 }
+UartChannelManager::UartChannelManager(QObject *parent):QObject(parent){}
 void UartChannelManager::sendInitCommand()
 {
-    if (m_initindex < m_initCommands.size()) {
-       const Command& cmd = m_initCommands[m_initindex];
-       writeFrame(cmd.cmds, cmd.param, false);
+    m_initaled = false;
+    for(int i=0; i < m_initCommands.size(); i++){
+        const UartChCmd& cmd = m_initCommands[i];
+        writeFrame(cmd.cmds, cmd.param, cmd.isScpi);
+    }
 
-       // disable direct call this function, will block reception
-       QTimer::singleShot(18, this, &UartChannelManager::sendInitCommand); // 18 ms
-       m_initindex += 1;
-   }else if(isExist){
-       //m_refreshTimer->start();
-       m_initindex = 0;
-   }
+    m_initaled = true;
+    sendNextCmd();
 }
-
-/*
- * 1，队列等待-控制发送速度（收一发一）+ 丢包超时（跳过），保证正常状态一收一发
- * 2，超时-过期响应，加入校验码，跳过过期响应，避免污染应答-可以延长超时限制，去包含它
- * 3，状态判断是否发送远程模块
- *
- * */
 
 void UartChannelManager::writeFrame(quint16 cmds, const QByteArray& param,bool isScpi)
 {
     if (m_txWaitQueue.size() <= JV6xxx::MAX_QUEUE_CNT){
-        qCDebug(uartCh)<<"(writeFrame)Quene up: "<<m_txWaitQueue.size();
         m_txWaitQueue.enqueue({cmds, param, isScpi});
         sendNextCmd();
         return;
@@ -108,37 +102,41 @@ void UartChannelManager::writeFrame(quint16 cmds, const QByteArray& param,bool i
 
     qCWarning(uartCh)<<"(writeFrame)sendQuene overflow!";
 }
-UartChannelManager::UartChannelManager(QObject *parent):QObject(parent)
-{}
 void UartChannelManager::sendNextCmd()
 {
-    if (!m_waitR && !m_txWaitQueue.isEmpty()) {
-        const Command& cmd = m_txWaitQueue.dequeue();
-        quint8 cmdh = static_cast<quint8>(cmd.cmds >> 8);
-        quint8 func  = static_cast<quint8>(cmd.cmds & 0xFF);
+    if (m_initaled && !m_waitR){
+        if (!m_txWaitQueue.isEmpty()){
+            qCDebug(uartCh)<<"(sendNextCmd)Quene up: "<<m_txWaitQueue.size();
 
-        quint8 length = 4 + cmd.param.size();  //  Command+Function+Channel+CheckSum  + Parameter
-        quint8 checksum = length + cmdh + func + m_channel; // The check code is taken from the lowest 8 bits.
-        for (char byte : cmd.param) {checksum += static_cast<quint8>(byte);}
+            const UartChCmd& cmd = m_txWaitQueue.dequeue();
+            quint8 cmdh = static_cast<quint8>(cmd.cmds >> 8);
+            quint8 func  = static_cast<quint8>(cmd.cmds & 0xFF);
 
-        m_responsebuffer.clear();
-        m_responsebuffer.reserve(length + 4);  // Pre-allocation enhances performance
-        m_responsebuffer.append(JV6xxx::HEADER_HIGH);
-        m_responsebuffer.append(JV6xxx::HEADER_LOW);
-        m_responsebuffer.append(length);
-        m_responsebuffer.append(cmdh);
-        m_responsebuffer.append(func);
-        m_responsebuffer.append(m_channel);
-        m_responsebuffer.append(cmd.param);
-        m_responsebuffer.append(checksum);
-        m_responsebuffer.append(JV6xxx::END_MARKER);
-        m_serialPort->write(m_responsebuffer);
-        qCDebug(uartCh)<<"(sendNextCmd)Ch_"<<m_channel<<" Send: "<<m_responsebuffer.toHex(' ');
+            quint8 length = 4 + cmd.param.size();  //  Command+Function+Channel+CheckSum  + Parameter
+            quint8 checksum = length + cmdh + func + m_channel; // The check code is taken from the lowest 8 bits.
+            for (char byte : cmd.param) {checksum += static_cast<quint8>(byte);}
 
-        m_waitR = true;
-        m_outTimer->start();
-        m_isScpi = cmd.isScpi;
-        m_resChecked = cmd.cmds;
+            m_responsebuffer.clear();
+            m_responsebuffer.reserve(length + 4);  // Pre-allocation enhances performance
+            m_responsebuffer.append(JV6xxx::HEADER_HIGH);
+            m_responsebuffer.append(JV6xxx::HEADER_LOW);
+            m_responsebuffer.append(length);
+            m_responsebuffer.append(cmdh);
+            m_responsebuffer.append(func);
+            m_responsebuffer.append(m_channel);
+            m_responsebuffer.append(cmd.param);
+            m_responsebuffer.append(checksum);
+            m_responsebuffer.append(JV6xxx::END_MARKER);
+            m_serialPort->write(m_responsebuffer);
+            qCDebug(uartCh)<<"(sendNextCmd)Ch_"<<m_channel<<" Send: "<<m_responsebuffer.toHex(' ');
+
+            m_waitR = true;
+            m_outTimer->start();
+            m_isScpi = cmd.isScpi;
+            m_resChecked = cmd.cmds;
+        } else if(m_timeoutnmb <= m_commands.size()){
+            m_refreshTimer->start();
+        }
     }
 }
 
@@ -165,88 +163,133 @@ void UartChannelManager::handleReadyRead()
                     for (char byte : qAsConst(m_readparam)) {Checksum += static_cast<quint8>(byte);}
 
                     if(static_cast<quint8>(m_readbuffer[lengthB + 2]) == Checksum){
-                        quint16 selfCheck = (static_cast<quint16>(cmd) << 8) | func;
-
-                        if (m_resChecked == selfCheck){
-                            if (!m_isScpi){
-                                handleNotScpicmd(selfCheck);
-                            }else if (ConfigManager::control_Mode == InterSt::CAN){
-                                if (selfCheck == JV6xxx::UartCMD::OUTP_OFF || selfCheck == JV6xxx::UartCMD::OUTP_ON){
-                                    QByteArray param(1,static_cast<char>(func));
-                                    emit ChannelBus::instance().to_CanServer(m_channel,0x01,param);
-                                }else{
-                                    emit ChannelBus::instance().to_CanServer(m_channel, selfCheck, m_readparam);
+                        if (cmd != JV6xxx::Error) {
+                            quint16 selfCheck = (static_cast<quint16>(cmd) << 8) | func;
+                            if (m_resChecked == selfCheck){
+                                if (!m_isScpi){
+                                    handleNotScpicmd(selfCheck);
+                                }else if (ConfigManager::control_Mode == InterSt::CAN){
+                                    if (selfCheck == JV6xxx::OUTP_OFF || selfCheck == JV6xxx::OUTP_ON){
+                                        emit ChannelBus::instance().to_CanServer(m_channel,0x01,QByteArray(1,static_cast<char>(func)));
+                                    }else if (static_cast<quint16>(cmd << 8) == JV6xxx::CalStepOffset) {
+                                        emit ChannelBus::instance().to_CanServer(m_channel,0x07,m_readparam);
+                                    }else {
+                                        emit ChannelBus::instance().to_CanServer(m_channel,selfCheck,m_readparam);
+                                    }
+                                }else if(func >= JV6xxx::READ){
+                                    handleScpiQcmd(selfCheck); // response -> SCPI
+                                }else if (static_cast<quint16>(cmd << 8) == JV6xxx::CalStepOffset) {
+                                    float shf = qFromBigEndian<float>(m_readparam.constData()); // step = func
+                                    ScpiManager::instance().processCHFloatResponse(m_channel,shf);
+                                    qCDebug(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" step: "<<func<<" CD: "<<shf;
+                                }else {
+                                    ScpiManager::instance().processCHVoidResponse(m_channel);
                                 }
-                            }else if(func >= JV6xxx::UartCMD::READ){
-                                handleScpiQcmd(selfCheck); // response -> SCPI
-                            }else if (static_cast<quint16>(cmd << 8) == JV6xxx::UartCMD::CalStepOffset) {
-                                handleCalibrationcmd(func); // Calresp -> SCPI
+
+                                m_readbuffer.clear();// One action followed by another, no redundant responses.
+                                m_outTimer->stop();
+                                m_timeoutnmb = 0;
+                                m_waitR = false;
+                                sendNextCmd();
+                                return; // finish.
                             }
 
-                            m_outTimer->stop();
-                            m_resChecked = 0;
-                            m_waitR = false;
-                        }else if (cmd == JV6xxx::Err::Error) {
-                            handleErrorcmd(func); // err QString -> SCPI
+                            qCWarning(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" resCheck-NoMatch: "<<m_resChecked<<" | "<<selfCheck;
+                            m_readbuffer.clear();
+                            return;
                         }
 
-                        m_readbuffer.clear();// One action followed by another, no redundant responses.
-                        sendNextCmd();
-                        return; // finish.
+                        QString errstr;
+                        switch (func){
+                            case JV6xxx::CheckSum_Error:
+                                errstr = "JV6xxx::CheckSum Error";
+                                break;
+                            case JV6xxx::Unknow_Command:
+                                errstr = "JV6xxx::Unknow Command";
+                                break;
+                            case JV6xxx::Unknow_Function:
+                                errstr = "JV6xxx::Unknow Function";
+                                break;
+                            case JV6xxx::Error_Length:
+                                errstr = "JV6xxx::Error Length";
+                                break;
+                            case JV6xxx::Invalid_Parameter:
+                                errstr = "JV6xxx::Invalid Parameter";
+                                break;
+                            case JV6xxx::Illegal_Command:
+                                errstr = "JV6xxx::Illegal Command";
+                                break;
+                            case JV6xxx::Unsupported_Command:
+                                errstr = "JV6xxx::Unsupported Command";
+                                break;
+                            default:
+                                errstr = "JV6xxx Other Error";
+                                break;
+                        }
+
+                        qCDebug(uartCh)<<"(handleErrorcmd)Ch_"<<m_channel<<" Error: "<<errstr;
+                        m_readbuffer.clear();
+                        return;
                     }
 
-                    qCDebug(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" Check-Error: "<<m_readbuffer;
+                    qCWarning(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" Check-Error!";
                     m_readbuffer.clear();
                     return;
                 }
 
-                qCDebug(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" END-Error: "<<m_readbuffer;
+                qCWarning(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" END-Error!";
                 m_readbuffer.clear();
             }
 
             return; // Insufficient length; wait to be completed.
         }
 
-        qCDebug(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" HEAD-Error: "<<m_readbuffer;
+        qCWarning(uartCh)<<"(handleReadyRead)Ch_"<<m_channel<<" HEAD-Error: "<<m_readbuffer;
         m_readbuffer.clear();
     }
 }
 
 void UartChannelManager::handleNotScpicmd(quint16 cmds)
 {
-    if (cmds == JV6xxx::UartCMD::OUTP_OFF){
-        emit ChannelBus::instance().CH_isOutputChanged(m_channel,false);
+    if (cmds == JV6xxx::OUTP_OFF){
+        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" Output_OFF";
+        emit CH_isOutputChanged(false);
         return;
-    }else if(cmds == JV6xxx::UartCMD::OUTP_ON){
-        emit ChannelBus::instance().CH_isOutputChanged(m_channel,true);
+    }else if(cmds == JV6xxx::OUTP_ON){
+        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" Output_ON";
+        emit CH_isOutputChanged(true);
         return;
     }
 
     float shf = m_readparam.size()==4 ? qFromBigEndian<float>(m_readparam.constData()) : 0.0f;
 
-    if (cmds == JV6xxx::UartCMD::VOLT){
-        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" float: "<<shf;
-        emit ChannelBus::instance().CH_cvChanged(m_channel,shf);
+    if (cmds == QCmd(JV6xxx::RVoltage)) {
+            qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" QCmd(JV6xxx::RVoltage): "<<shf;
+            emit CH_VoltageChanged(shf);
+            return;
+    }else if(cmds == QCmd(JV6xxx::RCurrent)){
+        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" QCmd(JV6xxx::RCurrent): "<<shf;
+        emit CH_CurrentAndUnitChanged(shf);
         return;
-    }else if(cmds == JV6xxx::UartCMD::CURR){
-        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" float: "<<shf;
-        emit ChannelBus::instance().CH_ccChanged(m_channel,shf);
+    }else if(cmds == QCmd(JV6xxx::RDVMDC)){
+        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" QCmd(JV6xxx::RDVMDC): "<<shf;
+        emit CH_DVMDCChanged(shf);
         return;
-    }else if (cmds == JV6xxx::UartCMD::IMP) {
-        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" float: "<<shf;
-        emit ChannelBus::instance().CH_impChanged(m_channel,shf);
+    }else if (cmds == JV6xxx::VOLT){
+        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" JV6xxx::VOLT: "<<shf;
+        emit CH_cvChanged(shf);
         return;
-    }else if (cmds == JV6xxx::UartCMD::OVP){
-        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" float: "<<shf;
-        emit ChannelBus::instance().CH_ovpChanged(m_channel,shf);
+    }else if(cmds == JV6xxx::CURR){
+        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" JV6xxx::CURR: "<<shf;
+        emit CH_ccChanged(shf);
         return;
-    }else if (cmds == QCmd(JV6xxx::UartCMD::RVoltage)) {
-        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" float: "<<shf;
-        emit ChannelBus::instance().CH_VoltageChanged(m_channel,shf);
+    }else if (cmds == JV6xxx::IMP) {
+        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" JV6xxx::IMP: "<<shf;
+        emit CH_impChanged(shf);
         return;
-    }else if(cmds == QCmd(JV6xxx::UartCMD::RCurrent)){
-        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" float: "<<shf;
-        emit ChannelBus::instance().CH_CurrentAndUnitChanged(m_channel,shf);
+    }else if (cmds == JV6xxx::OVP){
+        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" JV6xxx::OVP: "<<shf;
+        emit CH_ovpChanged(shf);
         return;
     }
 
@@ -257,13 +300,13 @@ void UartChannelManager::handleNotScpicmd(quint16 cmds)
         uit = static_cast<qint8>(m_readparam[0]);
     }
 
-    if (cmds == JV6xxx::UartCMD::CurrRANG) {
-        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" int: "<<uit;
-        emit ChannelBus::instance().CH_RangeChanged(m_channel,uit);
+    if(cmds == QCmd(JV6xxx::StaREG)){
+        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" QCmd(JV6xxx::StaREG): "<<uit;
+        emit CH_StatusChanged(uit);
         return;
-    }else if(cmds == QCmd(JV6xxx::UartCMD::StaREG)){
-        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" int: "<<uit;
-        emit ChannelBus::instance().CH_StatusChanged(m_channel,uit);
+    }else if (cmds == JV6xxx::CurrRANG) {
+        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" JV6xxx::CurrRANG: "<<uit;
+        emit CH_RangeChanged(uit);
         return;
     }
 
@@ -273,15 +316,13 @@ void UartChannelManager::handleNotScpicmd(quint16 cmds)
         ss << b[0] << '.' << b[1] << '.' << b[2] << '.' << b[3];
     }
 
-    if (cmds == QCmd(JV6xxx::UartCMD::SV)) {
-        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" String: "<<str;
-        emit ChannelBus::instance().CH_svChanged(m_channel,str);
-        isExist = true;
+    if (cmds == QCmd(JV6xxx::SV)) {
+        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" QCmd(JV6xxx::SV): "<<str;
+        emit CH_svChanged(str);
         return;
-    }else if(cmds == QCmd(JV6xxx::UartCMD::HV)){
-        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" String: "<<str;
-        emit ChannelBus::instance().CH_hvChanged(m_channel,str);
-        isExist = true;
+    }else if(cmds == QCmd(JV6xxx::HV)){
+        qCDebug(uartCh)<<"(handleNotScpicmd)Ch_"<<m_channel<<" QCmd(JV6xxx::HV): "<<str;
+        emit CH_hvChanged(str);
         return;
     }
 }
@@ -289,42 +330,42 @@ void UartChannelManager::handleScpiQcmd(quint16 cmds)
 {
     switch (cmds) {
         // ---------- output -------------
-        case QCmd(JV6xxx::UartCMD::OUTP_OFF): // OUPT_STAT
-        case QCmd(JV6xxx::UartCMD::OUTPBAND):
+        case QCmd(JV6xxx::OUTP_OFF): // OUPT_STAT
+        case QCmd(JV6xxx::OUTPBAND):
         {
             int uit = m_readparam.size() == 1 ? static_cast<qint8>(m_readparam[0]) : 0;
             qCDebug(uartCh)<<"(handleScpiQcmd)Ch_"<<m_channel<<" int: "<<uit;
             ScpiManager::instance().processCHBoolResponse(m_channel,uit!=0);
             break;
         }
-        case QCmd(JV6xxx::UartCMD::OUTPMODE):
-        case QCmd(JV6xxx::UartCMD::OUTPCOMP):
+        case QCmd(JV6xxx::OUTPMODE):
+        case QCmd(JV6xxx::OUTPCOMP):
         // ---------- control -------------
-        case QCmd(JV6xxx::UartCMD::EnOVP):
-        case QCmd(JV6xxx::UartCMD::EnOCP):
-        case QCmd(JV6xxx::UartCMD::SetPON):
-        case QCmd(JV6xxx::UartCMD::LoadINDE):
-        case QCmd(JV6xxx::UartCMD::LoadOCP):
-        case QCmd(JV6xxx::UartCMD::LoadCurrSta):
-        case QCmd(JV6xxx::UartCMD::SetOvpMod):
+        case QCmd(JV6xxx::EnOVP):
+        case QCmd(JV6xxx::EnOCP):
+        case QCmd(JV6xxx::SetPON):
+        case QCmd(JV6xxx::LoadINDE):
+        case QCmd(JV6xxx::LoadOCP):
+        case QCmd(JV6xxx::LoadCurrSta):
+        case QCmd(JV6xxx::SetOvpMod):
         // ---------- Measure -------------
-        case QCmd(JV6xxx::UartCMD::RFSpeed):
-        case QCmd(JV6xxx::UartCMD::CurrRANG):
-        case QCmd(JV6xxx::UartCMD::SetFUNC):
-        case QCmd(JV6xxx::UartCMD::SwePOIN):
-        case QCmd(JV6xxx::UartCMD::SweOffPin):
+        case QCmd(JV6xxx::RFSpeed):
+        case QCmd(JV6xxx::CurrRANG):
+        case QCmd(JV6xxx::SetFUNC):
+        case QCmd(JV6xxx::SwePOIN):
+        case QCmd(JV6xxx::SweOffPin):
         // ---------- Register -------------
-        case QCmd(JV6xxx::UartCMD::StaREG):
-        case QCmd(JV6xxx::UartCMD::EnREG):
-        case QCmd(JV6xxx::UartCMD::CondREG):
-        case QCmd(JV6xxx::UartCMD::ERR):
-        case QCmd(JV6xxx::UartCMD::CONF):
+        case QCmd(JV6xxx::StaREG):
+        case QCmd(JV6xxx::EnREG):
+        case QCmd(JV6xxx::CondREG):
+        case QCmd(JV6xxx::ERR):
+        case QCmd(JV6xxx::CONF):
         // ---------- calibrate -------------
-        case QCmd(JV6xxx::UartCMD::CalStarALL):
+        case QCmd(JV6xxx::CalStarALL):
         // ---------- Trigger -------------
-        case QCmd(JV6xxx::UartCMD::ACQTRIGSOUR):
-        case QCmd(JV6xxx::UartCMD::COUN_COMM):
-        case QCmd(JV6xxx::UartCMD::SLOP_COMM):
+        case QCmd(JV6xxx::ACQTRIGSOUR):
+        case QCmd(JV6xxx::COUN_COMM):
+        case QCmd(JV6xxx::SLOP_COMM):
         {
             int uit = 0; // quint +  / qint +-
             if (m_readparam.size() == 4){
@@ -339,55 +380,55 @@ void UartChannelManager::handleScpiQcmd(quint16 cmds)
             break;
         }
         // ---------- setting -------------
-        case QCmd(JV6xxx::UartCMD::VOLT):
-        case QCmd(JV6xxx::UartCMD::CURR):
-        case QCmd(JV6xxx::UartCMD::IMP):
-        case QCmd(JV6xxx::UartCMD::OVP):
-        case QCmd(JV6xxx::UartCMD::OTP):
-        case QCmd(JV6xxx::UartCMD::SetLoadCurr):
+        case QCmd(JV6xxx::VOLT):
+        case QCmd(JV6xxx::CURR):
+        case QCmd(JV6xxx::IMP):
+        case QCmd(JV6xxx::OVP):
+        case QCmd(JV6xxx::OTP):
+        case QCmd(JV6xxx::SetLoadCurr):
         // ---------- control -------------
-        case QCmd(JV6xxx::UartCMD::VoltTime):
-        case QCmd(JV6xxx::UartCMD::CurrTime):
-        case QCmd(JV6xxx::UartCMD::TherTime):
+        case QCmd(JV6xxx::VoltTime):
+        case QCmd(JV6xxx::CurrTime):
+        case QCmd(JV6xxx::TherTime):
         // ---------- Measure -------------
-        case QCmd(JV6xxx::UartCMD::RVoltage):
-        case QCmd(JV6xxx::UartCMD::RCurrent):
-        case QCmd(JV6xxx::UartCMD::RSCurrent):
-        case QCmd(JV6xxx::UartCMD::RBT):
-        case QCmd(JV6xxx::UartCMD::RHT):
-        case QCmd(JV6xxx::UartCMD::RDVMACDC):
-        case QCmd(JV6xxx::UartCMD::RDVMDC):
-        case QCmd(JV6xxx::UartCMD::RDVMAC):
-        case QCmd(JV6xxx::UartCMD::TMP1):
-        case QCmd(JV6xxx::UartCMD::TMP2):
-        case QCmd(JV6xxx::UartCMD::TMP3):
-        case QCmd(JV6xxx::UartCMD::PCurrHIGH):
-        case QCmd(JV6xxx::UartCMD::PCurrLOW):
-        case QCmd(JV6xxx::UartCMD::PCurrMAX):
-        case QCmd(JV6xxx::UartCMD::PCurrMIN):
-        case QCmd(JV6xxx::UartCMD::PDvmHIGH):
-        case QCmd(JV6xxx::UartCMD::PDvmLOW):
-        case QCmd(JV6xxx::UartCMD::PDvmMAX):
-        case QCmd(JV6xxx::UartCMD::PDvmMIN):
-        case QCmd(JV6xxx::UartCMD::PVoltHIGH):
-        case QCmd(JV6xxx::UartCMD::PVoltLOW):
-        case QCmd(JV6xxx::UartCMD::PVoltMAX):
-        case QCmd(JV6xxx::UartCMD::PVoltMIN):
-        case QCmd(JV6xxx::UartCMD::SweTINT):
-        case QCmd(JV6xxx::UartCMD::CurrRangTIM):
-        case QCmd(JV6xxx::UartCMD::RArrVOLT):
-        case QCmd(JV6xxx::UartCMD::RArrCURR):
-        case QCmd(JV6xxx::UartCMD::RArrDVM):
-        case QCmd(JV6xxx::UartCMD::RVoltADC):
-        case QCmd(JV6xxx::UartCMD::RCurrADC):
-        case QCmd(JV6xxx::UartCMD::RSCurrADC):
-        case QCmd(JV6xxx::UartCMD::RDvmADC):
+        case QCmd(JV6xxx::RVoltage):
+        case QCmd(JV6xxx::RCurrent):
+        case QCmd(JV6xxx::RSCurrent):
+        case QCmd(JV6xxx::RBT):
+        case QCmd(JV6xxx::RHT):
+        case QCmd(JV6xxx::RDVMACDC):
+        case QCmd(JV6xxx::RDVMDC):
+        case QCmd(JV6xxx::RDVMAC):
+        case QCmd(JV6xxx::TMP1):
+        case QCmd(JV6xxx::TMP2):
+        case QCmd(JV6xxx::TMP3):
+        case QCmd(JV6xxx::PCurrHIGH):
+        case QCmd(JV6xxx::PCurrLOW):
+        case QCmd(JV6xxx::PCurrMAX):
+        case QCmd(JV6xxx::PCurrMIN):
+        case QCmd(JV6xxx::PDvmHIGH):
+        case QCmd(JV6xxx::PDvmLOW):
+        case QCmd(JV6xxx::PDvmMAX):
+        case QCmd(JV6xxx::PDvmMIN):
+        case QCmd(JV6xxx::PVoltHIGH):
+        case QCmd(JV6xxx::PVoltLOW):
+        case QCmd(JV6xxx::PVoltMAX):
+        case QCmd(JV6xxx::PVoltMIN):
+        case QCmd(JV6xxx::SweTINT):
+        case QCmd(JV6xxx::CurrRangTIM):
+        case QCmd(JV6xxx::RArrVOLT):
+        case QCmd(JV6xxx::RArrCURR):
+        case QCmd(JV6xxx::RArrDVM):
+        case QCmd(JV6xxx::RVoltADC):
+        case QCmd(JV6xxx::RCurrADC):
+        case QCmd(JV6xxx::RSCurrADC):
+        case QCmd(JV6xxx::RDvmADC):
         // ---------- Trigger -------------
-        case QCmd(JV6xxx::UartCMD::HYST_COMM):
-        case QCmd(JV6xxx::UartCMD::LEV_COMM):
-        case QCmd(JV6xxx::UartCMD::SOUR_VOLT_TRIG):
-        case QCmd(JV6xxx::UartCMD::SOUR_CURR_TRIG):
-        case QCmd(JV6xxx::UartCMD::SOUR_RES_TRIG):
+        case QCmd(JV6xxx::HYST_COMM):
+        case QCmd(JV6xxx::LEV_COMM):
+        case QCmd(JV6xxx::SOUR_VOLT_TRIG):
+        case QCmd(JV6xxx::SOUR_CURR_TRIG):
+        case QCmd(JV6xxx::SOUR_RES_TRIG):
         {
             float shf = m_readparam.size()==4 ? qFromBigEndian<float>(m_readparam.constData()) : 0.0f;
             qCDebug(uartCh)<<"(handleScpiQcmd)Ch_"<<m_channel<<" float: "<<shf;
@@ -395,9 +436,9 @@ void UartChannelManager::handleScpiQcmd(quint16 cmds)
             break;
         }
         // ---------- Register -------------
-        case QCmd(JV6xxx::UartCMD::SV):
-        case QCmd(JV6xxx::UartCMD::HV):
-        case QCmd(JV6xxx::UartCMD::COMREG):
+        case QCmd(JV6xxx::SV):
+        case QCmd(JV6xxx::HV):
+        case QCmd(JV6xxx::COMREG):
         {
             QString str = ""; QTextStream ss(&str);
             if (m_readparam.size() == 4){
@@ -413,48 +454,4 @@ void UartChannelManager::handleScpiQcmd(quint16 cmds)
             ScpiManager::instance().processCHVoidResponse(m_channel);
             break;
     }
-}
-
-void UartChannelManager::handleCalibrationcmd(quint8 func)
-{
-    if (m_readparam.size()==4 && m_isScpi){ // // Query and Set
-        float shf = qFromBigEndian<float>(m_readparam.constData()); // step = func
-        ScpiManager::instance().processCHFloatResponse(m_channel,shf);
-
-        emit ChannelBus::instance().to_CanServer(m_channel,0x07,m_readparam);
-        qCDebug(uartCh)<<"(handleCalibrationcmd)Ch_"<<m_channel<<" step: "<<func<<" CD: "<<shf;
-    }
-}
-void UartChannelManager::handleErrorcmd(quint8 func)
-{
-    QString errstr;
-    switch (func){
-        case JV6xxx::Err::CheckSum_Error:
-            errstr = "JV6xxx::CheckSum Error";
-            break;
-        case JV6xxx::Err::Unknow_Command:
-            errstr = "JV6xxx::Unknow Command";
-            break;
-        case JV6xxx::Err::Unknow_Function:
-            errstr = "JV6xxx::Unknow Function";
-            break;
-        case JV6xxx::Err::Error_Length:
-            errstr = "JV6xxx::Error Length";
-            break;
-        case JV6xxx::Err::Invalid_Parameter:
-            errstr = "JV6xxx::Invalid Parameter";
-            break;
-        case JV6xxx::Err::Illegal_Command:
-            errstr = "JV6xxx::Illegal Command";
-            break;
-        case JV6xxx::Err::Unsupported_Command:
-            errstr = "JV6xxx::Unsupported Command";
-            break;
-        default:
-            errstr = "JV6xxx::Unknow Error";
-            break;
-    }
-
-    qCDebug(uartCh)<<"(handleErrorcmd)Ch_"<<m_channel<<" Error: "<<errstr;
-    ScpiManager::instance().processCHStringResponse(m_channel,errstr);
 }

@@ -1,3 +1,4 @@
+#include "auxiliary/global_static.h"
 #include "ui_nkeypad.h"
 #include "nkeypad.h"
 #include <QTimer>
@@ -26,6 +27,7 @@ void nkeypad::insertText(const QString &text)
         ui->displayfield->setText(current);
         ui->displayfield->setCursorPosition(pos + 1);
     }else if (!current.isEmpty()){
+        qCDebug(coNuKeP) << "Keyboard Input：" << current;
         emit valueEntered(current);
         ui->displayfield->clear();
     }
@@ -57,18 +59,17 @@ nkeypad::nkeypad(QWidget *parent) : QFrame(parent),
         m_longPressTriggered = false;
         m_longPressTimer->start();
         m_isPressed = true;
-    }, Qt::DirectConnection);
+        }, Qt::DirectConnection);
     connect(ui->deletebtn, &QPushButton::released, this, [this]() {
         m_longPressTimer->stop();
         m_isPressed = false;
-    }, Qt::DirectConnection);
+        }, Qt::DirectConnection);
 
     connect(m_longPressTimer, &QTimer::timeout, this, [this]{
         if (m_isPressed && !m_longPressTriggered) {
             m_longPressTriggered = true;
             ui->displayfield->clear();
-        }
-    }, Qt::DirectConnection);
+        }}, Qt::DirectConnection);
 }
 nkeypad::~nkeypad()
 {

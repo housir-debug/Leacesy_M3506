@@ -2,9 +2,11 @@
 #include <QString>
 
 namespace JV6xxx {
-    constexpr int RES_WAIT_TIME  = 119; // ms
-    constexpr int MAX_QUEUE_CNT  = 9999;
+    constexpr int POLLING_TIME   = 180;  // ms
+    constexpr int RES_WAIT_TIME  = 360; // ms
+
     constexpr int MAX_CHANAL_CNT = 36;
+    constexpr int MAX_QUEUE_CNT  = 999;
     constexpr int Thread_CHSUM   = 0x09;
 
     constexpr quint8 HEADER_HIGH = 0xAA;
@@ -198,24 +200,22 @@ namespace JV6xxx {
         DEBUG_EEP       = 0XDB00,
         DEBUG_DATA      = 0XDB01,
     };
-    namespace Err {
-        constexpr quint8 Error                       = 0xFF;
-        constexpr quint8 CheckSum_Error              = 0x00;
-        constexpr quint8 Unknow_Command              = 0x01;
-        constexpr quint8 Unknow_Function             = 0x02;
-        constexpr quint8 Error_Length                = 0x03;
-        constexpr quint8 Invalid_Parameter           = 0x04;
-        constexpr quint8 Illegal_Command             = 0x05;
-        constexpr quint8 Unsupported_Command         = 0x06;
-    }
-
-    namespace Param {
-        constexpr quint8 A            = 0x00;
-        constexpr quint8 mA           = 0x01;
-        constexpr quint8 Auto         = 0x10;
-    }
+    enum UartCMD_Err : quint8 {
+        Error                       = 0xFF,
+        CheckSum_Error              = 0x00,
+        Unknow_Command              = 0x01,
+        Unknow_Function             = 0x02,
+        Error_Length                = 0x03,
+        Invalid_Parameter           = 0x04,
+        Illegal_Command             = 0x05,
+        Unsupported_Command         = 0x06,
+    };
+    enum UartCMD_Param : quint8 {
+        A            = 0x00,
+        mA           = 0x01,
+        Auto         = 0x10,
+    };
 }
-
 constexpr quint16 QCmd(quint16 cmds) {
-    return cmds | JV6xxx::UartCMD::READ;
+    return cmds | JV6xxx::READ;
 }

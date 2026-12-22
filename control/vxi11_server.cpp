@@ -3,7 +3,6 @@
 #include "channel/scpi_handle.h"
 #include "vxi_protocol.h"
 #include "vxi11_server.h"
-// --- QT package ---
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QUdpSocket>
@@ -15,7 +14,7 @@ extern "C" {
 extern void device_core_1(struct svc_req* rqstp, SVCXPRT* transp);
 extern void device_async_1(struct svc_req* rqstp, SVCXPRT* transp);
 // =====================================================================
-// RPC - VXI-11 过程号 跳板函数
+// RPC - VXI-11 过程号对应函数
 // =====================================================================
 Device_Error* device_abort_1_svc(Device_Link* argp, struct svc_req* rqstp)
 {
@@ -43,7 +42,6 @@ Create_LinkResp* create_link_1_svc(Create_LinkParms* argp, struct svc_req* rqstp
             if (!argp->lockDevice || vxi11_server::instance().m_lockLinkId == -1){
                 vxi11_server::instance().m_newLinkId += 1;
                 vxi11_server::instance().m_activeLinks.append(vxi11_server::instance().m_newLinkId);
-
                 if (argp->lockDevice){ // implict condition(m_lockLinkId == -1)
                     vxi11_server::instance().m_lockLinkId = vxi11_server::instance().m_newLinkId;
                 }
@@ -84,11 +82,11 @@ Device_WriteResp* device_write_1_svc(Device_WriteParms* argp, struct svc_req* rq
         qCDebug(vxiSer)<<"(device_write)Ser_Id "<<rqstp->rq_xprt<<",Link "<<argp->lid;
 
         if (ConfigManager::isInteRemote(InterSt::LAN_VXI)){
-            if (argp->lid > 0 && vxi11_server::instance().m_activeLinks.contains(argp->lid)){
+            if (vxi11_server::instance().m_activeLinks.contains(argp->lid)){
                 if (vxi11_server::instance().m_lockLinkId == argp->lid || vxi11_server::instance().m_lockLinkId == -1) {
-                    qCDebug(vxiSer)<<"[device_write]SCPI-Command: "<<argp->data.data_val;
+                    qCDebug(vxiSer)<<"(device_write)SCPI-Command: "<<argp->data.data_val;
                     vxi11_server::instance().m_tempbuffer = ScpiManager::instance().processCommand(argp->data.data_val);
-                    qCDebug(vxiSer)<<"[device_write]SCPI-Response: "<<vxi11_server::instance().m_tempbuffer;
+                    qCDebug(vxiSer)<<"(device_write)SCPI-Response: "<<vxi11_server::instance().m_tempbuffer;
 
                     resp.error = Vxi11::ErrorCode::NO_ERROR;
                     resp.size = argp->data.data_len;
@@ -119,7 +117,7 @@ Device_ReadResp* device_read_1_svc(Device_ReadParms* argp, struct svc_req* rqstp
     if (argp != nullptr && rqstp != nullptr){
         qCDebug(vxiSer)<<"(device_read)Ser_Id "<<rqstp->rq_xprt<<",Link "<<argp->lid;
 
-        if (argp->lid > 0 && vxi11_server::instance().m_activeLinks.contains(argp->lid)){
+        if (vxi11_server::instance().m_activeLinks.contains(argp->lid)){
             if (vxi11_server::instance().m_lockLinkId == argp->lid || vxi11_server::instance().m_lockLinkId == -1) {
                 resp.error = Vxi11::ErrorCode::NO_ERROR;
                 resp.data.data_val = vxi11_server::instance().m_tempbuffer.data();
@@ -151,11 +149,11 @@ Device_ReadStbResp* device_readstb_1_svc(Device_GenericParms* argp, struct svc_r
     if (argp != nullptr && rqstp != nullptr){
         qCDebug(vxiSer)<<"(device_readstb)Ser_Id "<<rqstp->rq_xprt<<",Link "<<argp->lid;
 
-        if (argp->lid > 0 && vxi11_server::instance().m_activeLinks.contains(argp->lid)){
+        if (vxi11_server::instance().m_activeLinks.contains(argp->lid)){
             if (vxi11_server::instance().m_lockLinkId == argp->lid || vxi11_server::instance().m_lockLinkId == -1) {
-                QByteArray result = ScpiManager::instance().processCommand("*STB?\n");
+                vxi11_server::instance().m_tempbuffer = ScpiManager::instance().processCommand("*STB?\n");
                 resp.error = Vxi11::ErrorCode::NO_ERROR;
-                resp.stb = static_cast<u_char>(result.trimmed().toInt());
+                resp.stb = static_cast<u_char>(vxi11_server::instance().m_tempbuffer.trimmed().toInt());
             }else{
                 resp.error = Vxi11::ErrorCode::DEVICE_LOCKED_BY_ANOTHER_LINK;
                 resp.stb = 0;
@@ -194,7 +192,7 @@ Device_Error* device_clear_1_svc(Device_GenericParms* argp, struct svc_req* rqst
     if (argp != nullptr && rqstp != nullptr){
         qCDebug(vxiSer)<<"(device_clear)Ser_Id "<<rqstp->rq_xprt<<",Link "<<argp->lid;
 
-        if (argp->lid > 0 && vxi11_server::instance().m_activeLinks.contains(argp->lid)){
+        if (vxi11_server::instance().m_activeLinks.contains(argp->lid)){
             if (vxi11_server::instance().m_lockLinkId == argp->lid || vxi11_server::instance().m_lockLinkId == -1) {
                 ScpiManager::instance().processCommand("*CLS\n");
                 vxi11_server::instance().m_tempbuffer.clear();
@@ -219,15 +217,18 @@ Device_Error* device_remote_1_svc(Device_GenericParms* argp, struct svc_req* rqs
     if (argp != nullptr && rqstp != nullptr){
         qCDebug(vxiSer)<<"(device_remote)Ser_Id "<<rqstp->rq_xprt<<",Link "<<argp->lid;
 
-        if (argp->lid > 0 && vxi11_server::instance().m_activeLinks.contains(argp->lid)){
-            if (vxi11_server::instance().m_lockLinkId == argp->lid || vxi11_server::instance().m_lockLinkId == -1) {
-                emit ChannelBus::instance().switchRemote(InterSt::LAN_VXI);
-                resp.error = Vxi11::ErrorCode::NO_ERROR;
+        if (ConfigManager::isInteRemote(InterSt::LAN_VXI)){ // auto switch
+            if (vxi11_server::instance().m_activeLinks.contains(argp->lid)){
+                if (vxi11_server::instance().m_lockLinkId == argp->lid || vxi11_server::instance().m_lockLinkId == -1) {
+                    resp.error = Vxi11::ErrorCode::NO_ERROR;
+                }else{
+                    resp.error = Vxi11::ErrorCode::DEVICE_LOCKED_BY_ANOTHER_LINK;
+                }
             }else{
-                resp.error = Vxi11::ErrorCode::DEVICE_LOCKED_BY_ANOTHER_LINK;
+                resp.error = Vxi11::ErrorCode::INVALID_LINK_IDENTIFIER;
             }
         }else{
-            resp.error = Vxi11::ErrorCode::INVALID_LINK_IDENTIFIER;
+            resp.error = Vxi11::ErrorCode::IO_ERROR;
         }
     }else{
         qCWarning(vxiSer)<<"(device_remote)PARAMETER_ERROR";
@@ -243,15 +244,19 @@ Device_Error* device_local_1_svc(Device_GenericParms* argp, struct svc_req* rqst
     if (argp != nullptr && rqstp != nullptr){
         qCDebug(vxiSer)<<"(device_local)Ser_Id "<<rqstp->rq_xprt<<",Link "<<argp->lid;
 
-        if (argp->lid > 0 && vxi11_server::instance().m_activeLinks.contains(argp->lid)){
-            if (vxi11_server::instance().m_lockLinkId == argp->lid || vxi11_server::instance().m_lockLinkId == -1) {
-                emit ChannelBus::instance().switchRemote(InterSt::LOCAL);
-                resp.error = Vxi11::ErrorCode::NO_ERROR;
+        if (ConfigManager::isInteRemote(InterSt::LAN_VXI)){ // auto switch
+            if (vxi11_server::instance().m_activeLinks.contains(argp->lid)){
+                if (vxi11_server::instance().m_lockLinkId == argp->lid || vxi11_server::instance().m_lockLinkId == -1) {
+                    emit ChannelBus::instance().switchRemote(InterSt::LOCAL);
+                    resp.error = Vxi11::ErrorCode::NO_ERROR;
+                }else{
+                    resp.error = Vxi11::ErrorCode::DEVICE_LOCKED_BY_ANOTHER_LINK;
+                }
             }else{
-                resp.error = Vxi11::ErrorCode::DEVICE_LOCKED_BY_ANOTHER_LINK;
+                resp.error = Vxi11::ErrorCode::INVALID_LINK_IDENTIFIER;
             }
         }else{
-            resp.error = Vxi11::ErrorCode::INVALID_LINK_IDENTIFIER;
+            resp.error = Vxi11::ErrorCode::IO_ERROR;
         }
     }else{
         qCWarning(vxiSer)<<"(device_local)PARAMETER_ERROR";
@@ -267,7 +272,7 @@ Device_Error* device_lock_1_svc(Device_LockParms* argp, struct svc_req* rqstp)
     if (argp != nullptr && rqstp != nullptr){
         qCDebug(vxiSer)<<"(device_lock)Ser_Id "<<rqstp->rq_xprt<<",Link "<<argp->lid;
 
-        if (argp->lid > 0 && vxi11_server::instance().m_activeLinks.contains(argp->lid)){
+        if (vxi11_server::instance().m_activeLinks.contains(argp->lid)){
             if (vxi11_server::instance().m_lockLinkId == argp->lid || vxi11_server::instance().m_lockLinkId == -1) {
                 if (vxi11_server::instance().m_lockLinkId == -1){
                     vxi11_server::instance().m_lockLinkId = argp->lid;
@@ -294,7 +299,7 @@ Device_Error* device_unlock_1_svc(Device_Link* argp, struct svc_req* rqstp)
     if (argp != nullptr && rqstp != nullptr){
         qCDebug(vxiSer)<<"(device_unlock)Ser_Id "<<rqstp->rq_xprt<<",Link "<<*argp;
 
-        if (*argp > 0 && vxi11_server::instance().m_activeLinks.contains(*argp)){
+        if (vxi11_server::instance().m_activeLinks.contains(*argp)){
             if (vxi11_server::instance().m_lockLinkId == *argp || vxi11_server::instance().m_lockLinkId == -1) {
                 if (vxi11_server::instance().m_lockLinkId == *argp){
                     vxi11_server::instance().m_lockLinkId = -1;
@@ -353,7 +358,7 @@ Device_Error* destroy_link_1_svc(Device_Link* argp, struct svc_req* rqstp)
     if (argp != nullptr && rqstp != nullptr){
         qCDebug(vxiSer)<<"(destroy_link)Ser_Id "<<rqstp->rq_xprt<<",Link "<<*argp;
 
-        if (*argp > 0 && vxi11_server::instance().m_activeLinks.contains(*argp)){
+        if (vxi11_server::instance().m_activeLinks.contains(*argp)){
             if (vxi11_server::instance().m_lockLinkId == *argp){
                 vxi11_server::instance().m_lockLinkId = -1;
             }
@@ -419,17 +424,13 @@ vxi11_server::vxi11_server(QObject *parent) : QObject(parent)
             qCDebug(vxiSer)<<"(vxi11_server)SOCKET Request: "<<m_readbuffer;
 
             if (ConfigManager::isInteRemote(InterSt::LAN_VXI)){
-                if (m_readbuffer.startsWith("*") || m_readbuffer.startsWith(":")) {
-                    m_respbuffer = ScpiManager::instance().processCommand(m_readbuffer);
-                }else{
-                    m_respbuffer = "SCPI cmd format Error!";
+                m_respbuffer = ScpiManager::instance().processCommand(m_readbuffer);
+                qCDebug(vxiSer)<<"(vxi11_server)SOCKET Response: "<<m_respbuffer;
+                if (!m_respbuffer.isEmpty()){
+                    m_sockUdp->writeDatagram(m_respbuffer, sender, senderPort);
                 }
             }else{
                 m_respbuffer = "Device on Other inter_Remote mode!";
-            }
-
-            if (!m_respbuffer.isEmpty()){
-                qCDebug(vxiSer)<<"(vxi11_server)SOCKET Response: "<<m_respbuffer;
                 m_sockUdp->writeDatagram(m_respbuffer, sender, senderPort);
             }
         }}, Qt::DirectConnection);
@@ -451,17 +452,11 @@ vxi11_server::vxi11_server(QObject *parent) : QObject(parent)
                 qCDebug(vxiSer)<<"(vxi11_server)SOCKET Request: "<<m_readbuffer;
 
                 if (ConfigManager::isInteRemote(InterSt::LAN_VXI)){
-                    if (m_readbuffer.startsWith("*") || m_readbuffer.startsWith(":")) {
-                        m_respbuffer = ScpiManager::instance().processCommand(m_readbuffer);
-                    }else{
-                        m_respbuffer = "SCPI cmd format Error!";
-                    }
+                    m_respbuffer = ScpiManager::instance().processCommand(m_readbuffer);
+                    qCDebug(vxiSer)<<"(vxi11_server)SOCKET Response: "<<m_respbuffer;
+                    if (!m_respbuffer.isEmpty()){client->write(m_respbuffer);}
                 }else{
                     m_respbuffer = "Device on Other inter_Remote mode!";
-                }
-
-                if (!m_respbuffer.isEmpty()){
-                    qCDebug(vxiSer)<<"(vxi11_server)SOCKET Response: "<<m_respbuffer;
                     client->write(m_respbuffer);
                 }}, Qt::DirectConnection);
 
@@ -493,17 +488,17 @@ vxi11_server::vxi11_server(QObject *parent) : QObject(parent)
                     svc_register(m_transpTcp, DEVICE_ASYNC, DEVICE_ASYNC_VERSION, device_async_1, IPPROTO_TCP);
                     qCDebug(vxiSer)<<"(vxi11_server)VXI-11 TCP "<<m_transpTcp<<",Port "<<m_transpTcp->xp_port;
 
-                    m_rpcThread = new RpcThread();
+                    m_rpcThread = new RpcThread(); // not this, parent and son not in different Thread
                     m_rpcThread->setObjectName("vxiSubThread");
                     m_rpcThread->start();
                     return;
                 }
 
-                qCCritical(vxiSer)<<"(vxi11_server)cannot create TCP_Server!!!";
+                qCCritical(vxiSer)<<"(vxi11_server)failed create TCP_VXI Server!!!";
                 return;
             }
 
-            qCCritical(vxiSer)<<"(vxi11_server)cannot create UDP_Server!!!";
+            qCCritical(vxiSer)<<"(vxi11_server)failed create UDP_VXI Server!!!";
             return;
         }
 
@@ -526,8 +521,17 @@ void vxi11_server::stop() {
         }
     }
     m_clients.clear();
-    svc_exit();
+    if (m_sockTcp) { m_sockTcp->close(); }
+    if (m_sockUdp) { m_sockUdp->close(); }
 
+    if (m_rpcThread) {
+        svc_exit();
+
+        m_rpcThread->quit();
+        m_rpcThread->wait(3000);
+        delete m_rpcThread;
+        m_rpcThread = nullptr;
+    }
     if (m_transpUdp) {
         svc_destroy(m_transpUdp);
         m_transpUdp = nullptr;
@@ -536,14 +540,4 @@ void vxi11_server::stop() {
         svc_destroy(m_transpTcp);
         m_transpTcp = nullptr;
     }
-    if (m_rpcThread) {
-        m_rpcThread->quit();
-        m_rpcThread->wait(3000);
-        delete m_rpcThread;
-        m_rpcThread = nullptr;
-    }
 }
-
-
-
-

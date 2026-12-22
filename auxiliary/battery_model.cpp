@@ -136,12 +136,12 @@ void BatteryModelManager::loadAllModels(const QString &path)
     modelDir.mkpath(".");
 }
 
-BatteryModelManager::BatteryModelManager(QObject* parent): QObject(parent){}
 BatteryModelManager& BatteryModelManager::instance()
 {
     static BatteryModelManager inst;
     return inst;
 }
+BatteryModelManager::BatteryModelManager(QObject* parent): QObject(parent){}
 
 bool BatteryModelManager::isOver(QString model,float soc) const
 {

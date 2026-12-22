@@ -33,10 +33,10 @@ void Mainwindow::mouseMoveEvent(QMouseEvent *event)
     if (!m_isSwipeEd && !m_isPinchEd){
         QPoint delta = event->pos() - m_startPos;
 
-        if (delta.x() < -300) {swipeLeft();}
-        else if (delta.x() > 300) {swipeRight();}
-        else if (delta.y() < -180) {swipeUp();}
-        else if (delta.y() > 180) {swipeDown();}
+        if (delta.x() < -150) {swipeLeft();}
+        else if (delta.x() > 150) {swipeRight();}
+        else if (delta.y() < -90) {swipeUp();}
+        else if (delta.y() > 90) {swipeDown();}
     }
 
     event->accept();
@@ -122,91 +122,6 @@ void Mainwindow::pinchreduce()
     m_remotePg->hide();
 }
 
-void Mainwindow::initServer()
-{
-    if (Module::enable_UartCh){
-        using ChannelBus_toUartCh = void (ChannelBus::*)(quint16 cmds, const QByteArray& param,bool isScpi);
-        std::vector<ChannelBus_toUartCh> Bus_toUCh =
-        {
-            #define CHANNEL(n) static_cast<ChannelBus_toUartCh>(&ChannelBus::to_UartChannel##n),
-            CHANNEL_COUNT
-            #undef CHANNEL
-        };
-        using ChannelBus_toUartChReset = void (ChannelBus::*)();
-        std::vector<ChannelBus_toUartChReset> Bus_toUChRe =
-        {
-            #define CHANNEL(n) static_cast<ChannelBus_toUartChReset>(&ChannelBus::to_UartChannel##n##Reset),
-            CHANNEL_COUNT
-            #undef CHANNEL
-        };
-
-        QHash<QThread*, int> threadLoad;
-        for (const auto& config : ChannelBus::instance().configs) {
-            QThread* worker = nullptr;
-
-            if (!m_chThreads.empty()) {
-                QThread* latest = m_chThreads.back();
-                if (threadLoad.value(latest, 0) < JV6xxx::Thread_CHSUM) {
-                    worker = latest;
-                }
-            }
-
-            if (!worker){
-                worker = new QThread(this);
-                worker->setObjectName(QString("UartChThread_%1").arg(m_chThreads.size()));
-                worker->start();
-
-                threadLoad.insert(worker, 0);
-                m_chThreads.push_back(worker);
-            }
-
-            auto channel = new UartChannelManager();
-            channel->moveToThread(worker);
-
-            QMetaObject::invokeMethod(channel, [channel,config](){
-                channel->initUartchannel(config.channel, config.port, config.baudRate);
-                }, Qt::QueuedConnection);
-            QObject::connect(&ChannelBus::instance(),Bus_toUCh[config.channel-1],channel,&UartChannelManager::writeFrame,Qt::QueuedConnection);
-            QObject::connect(&ChannelBus::instance(),Bus_toUChRe[config.channel-1],channel,&UartChannelManager::sendInitCommand,Qt::QueuedConnection);
-
-            threadLoad[worker] += 1;
-            channels.push_back(channel);
-        }
-    }
-
-    m_serThread = new QThread(this);
-    QObject::connect(m_serThread, &QThread::started, this,[this](){
-        if (Module::enable_UartSer){
-            uartServer = new UartServerManager();
-            QObject::connect(&ChannelBus::instance(),&ChannelBus::set_RS232Baud,uartServer,&UartServerManager::changeBaudRate,Qt::QueuedConnection);
-        }
-
-        if (Module::enable_CanSer){
-            canServer = new CanServerManager();
-            QObject::connect(&ChannelBus::instance(),&ChannelBus::set_canbaud,canServer,&CanServerManager::changebaud,Qt::QueuedConnection);
-            QObject::connect(&ChannelBus::instance(),&ChannelBus::to_CanServer,canServer,&CanServerManager::sendFrame,Qt::QueuedConnection);
-        }
-
-        if (Module::enable_WebSer){
-            webServer = new WebServerManager();
-            //webServer->m_ChPage = m_ChPage;
-            QObject::connect(&ChannelBus::instance(),&ChannelBus::set_network,webServer,&WebServerManager::set_network,Qt::QueuedConnection);
-        }
-
-        if (Module::enable_VxiSer){
-            vxi11_server::instance();
-        }}, Qt::DirectConnection);
-    QObject::connect(m_serThread, &QThread::finished, this, [this](){
-        if (Module::enable_UartSer) { delete uartServer; uartServer = nullptr; }
-        if (Module::enable_CanSer)  { delete canServer;  canServer  = nullptr; }
-        if (Module::enable_WebSer)  { delete webServer;  webServer  = nullptr; }
-        if (Module::enable_VxiSer)  { vxi11_server::instance().stop(); }
-        }, Qt::DirectConnection);
-
-    m_serThread->setObjectName("ServerThread");
-    m_serThread->start();
-}
-
 Mainwindow::Mainwindow(QWidget *parent) : QWidget(parent),
     ui(new Ui::Mainwindow)
 {
@@ -215,16 +130,15 @@ Mainwindow::Mainwindow(QWidget *parent) : QWidget(parent),
 
     ui->setupUi(this);
     grabGesture(Qt::PinchGesture);
-    qCDebug(aPMain)<<"UI setup: " << timer.elapsed() << "ms";
-
-    for (int ch = 1; ch <= JV6xxx::MAX_CHANAL_CNT; ++ch) {
-        mincard *card = ui->mincardpage->findChild<mincard*>(QString("frame_%1").arg(ch, 2, 10, QChar('0')));
+    for (int ch = 1;ch <= JV6xxx::MAX_CHANAL_CNT;ch++){
+        auto card = ui->mincardpage->findChild<mincard*>(QString("frame_%1").arg(ch, 2, 10, QChar('0')));
         card->setChannel(ch);
         m_chcards[ch] = card;
     }
+
+    qCDebug(aPMain)<<"UI initaled: " << timer.elapsed() << "ms";
     if (Module::enable_DisPlay) {
-        this->showFullScreen();
-        // this->show();
+        this->showFullScreen(); // linuxfb -> immediately show
 
         /* rotate */
         /*scene = new QGraphicsScene(this);
@@ -243,49 +157,93 @@ Mainwindow::Mainwindow(QWidget *parent) : QWidget(parent),
         view->show();*/
     }
 
-    qCDebug(aPMain)<<"UI show: " << timer.elapsed() << "ms";
-    //QTimer::singleShot(0, this, [this]{ // 0 ms
-        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_isOutputChanged,this,[this](int ch, bool status){
-            if (hasChCard(ch)){m_chcards[ch]->setDigitIsOutput(status);}
-            },Qt::QueuedConnection);
-        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_VoltageChanged,this,[this](int ch,float voltage){
-            if (hasChCard(ch)){m_chcards[ch]->setDigitVoltage(voltage);}
-            },Qt::QueuedConnection);
-        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_CurrentAndUnitChanged,this,[this](int ch,float current){
-            if (hasChCard(ch)){m_chcards[ch]->setDigitCurrentAndUnit(current);}
-            },Qt::QueuedConnection);
-        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_RangeChanged,this,[this](int ch,quint8 range){
-            if (hasChCard(ch)){m_chcards[ch]->m_DigitRange = range;}
-            },Qt::QueuedConnection);
-        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_StatusChanged,this,[this](int ch,quint16 status){
-            if (hasChCard(ch)){m_chcards[ch]->setStatus(QString("%1").arg(status, 16, 2, QLatin1Char('0')));}
-            },Qt::QueuedConnection);
-        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_cvChanged,this,[this](int ch,float cv){
-            if (hasChCard(ch)){m_chcards[ch]->setDgstatusCv(cv);}
-            },Qt::QueuedConnection);
-        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_ccChanged,this,[this](int ch,float cc){
-            if (hasChCard(ch)){m_chcards[ch]->setDgstatusCc(cc);}
-            },Qt::QueuedConnection);
-        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_ovpChanged,this,[this](int ch,float ovp){
-            if (hasChCard(ch)){m_chcards[ch]->setDgstatusOvp(ovp);}
-            },Qt::QueuedConnection);
-        /*QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_impChanged,this,[this](int ch,float imp){
-            if (hasChCard(ch)){ui->label_volt->setText(QString::number(imp, 'f', 4));}
-        },Qt::QueuedConnection);*/
+    qCDebug(aPMain)<<"UI showed: " << timer.elapsed() << "ms";
+    m_duoChSetPg = new duochsetpage(this); // hide
+    qCDebug(aPMain)<<"UI duochsetpaged: " << timer.elapsed() << "ms";
+    m_deSetPage = new desetpage(this); // hide
+    qCDebug(aPMain)<<"UI desetpageed: " << timer.elapsed() << "ms";
+    m_remotePg = new remotepage(this); // hide
+    qCDebug(aPMain)<<"UI remoteed: " << timer.elapsed() << "ms";
 
-        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_svChanged,this,[this](int ch,const QString &ver){
-            if (hasChCard(ch)){m_chcards[ch]->setSVersion(ver);}
-            },Qt::QueuedConnection);
-        QObject::connect(&ChannelBus::instance(),&ChannelBus::CH_hvChanged,this,[this](int ch,const QString &ver){
-            if (hasChCard(ch)){m_chcards[ch]->setHVersion(ver);}
-            },Qt::QueuedConnection);
+    if (Module::enable_UartCh){
+        using toUartCmd = void (ChannelBus::*)(quint16 cmds, const QByteArray& param,bool isScpi);
+        std::vector<toUartCmd> Bus_toUCh = {
+            #define CHANNEL(n) static_cast<toUartCmd>(&ChannelBus::to_UartChannel##n),
+            CHANNEL_COUNT
+            #undef CHANNEL
+        };
+        using toUartReset = void (ChannelBus::*)();
+        std::vector<toUartReset> Bus_toUChRe = {
+            #define CHANNEL(n) static_cast<toUartReset>(&ChannelBus::to_UartChannel##n##Reset),
+            CHANNEL_COUNT
+            #undef CHANNEL
+        };
 
-        m_duoChSetPg = new duochsetpage(this);
-        m_deSetPage = new desetpage(this);
-        m_remotePg = new remotepage(this);
-        initServer();
-    //});
-        qCDebug(aPMain)<<"UI all-show: " << timer.elapsed() << "ms";
+        for (const auto& config : ChannelBus::instance().configs) {
+            QThread* worker = nullptr;
+
+            if (!m_chThreads.empty() && m_chThreads.last().channels.size() < JV6xxx::Thread_CHSUM) {
+                worker = m_chThreads.last().thread;
+            }else{
+                worker = new QThread(this);
+                worker->setObjectName(QString("UartChThread_%1").arg(m_chThreads.size()));
+                m_chThreads.append(ThreadSlot{{},worker});
+                worker->start();
+            }
+
+            auto channel = new UartChannelManager();
+            channel->moveToThread(worker);
+
+            /// [&] not with Qt::QueuedConnection , lambda value invaild
+            QMetaObject::invokeMethod(channel, [channel, config](){channel->initUartchannel(config.channel, config.port, config.baudRate);}, Qt::QueuedConnection);
+            QObject::connect(&ChannelBus::instance(),Bus_toUChRe[config.channel-1],channel,&UartChannelManager::sendInitCommand,Qt::QueuedConnection);
+            QObject::connect(&ChannelBus::instance(),Bus_toUCh[config.channel-1],channel,&UartChannelManager::writeFrame,Qt::QueuedConnection);
+
+            auto card = m_chcards[config.channel];
+
+            QObject::connect(channel,&UartChannelManager::CH_svChanged,card,&mincard::setSVersion,Qt::QueuedConnection);
+            QObject::connect(channel,&UartChannelManager::CH_hvChanged,card,&mincard::setHVersion,Qt::QueuedConnection);
+            QObject::connect(channel,&UartChannelManager::CH_VoltageChanged,card,&mincard::setDigitVoltage,Qt::QueuedConnection);
+            QObject::connect(channel,&UartChannelManager::CH_CurrentAndUnitChanged,card,&mincard::setDigitCurrentAndUnit,Qt::QueuedConnection);
+            QObject::connect(channel,&UartChannelManager::CH_isOutputChanged,card,&mincard::setDigitIsOutput,Qt::QueuedConnection);
+            QObject::connect(channel,&UartChannelManager::CH_RangeChanged,card,&mincard::setRange,Qt::QueuedConnection);
+            QObject::connect(channel,&UartChannelManager::CH_StatusChanged,card,&mincard::setStatus,Qt::QueuedConnection);
+            QObject::connect(channel,&UartChannelManager::CH_cvChanged,card,&mincard::setDgstatusCv,Qt::QueuedConnection);
+            QObject::connect(channel,&UartChannelManager::CH_ccChanged,card,&mincard::setDgstatusCc,Qt::QueuedConnection);
+            QObject::connect(channel,&UartChannelManager::CH_ovpChanged,card,&mincard::setDgstatusOvp,Qt::QueuedConnection);
+            QObject::connect(channel,&UartChannelManager::CH_impChanged,card,&mincard::setBatteryImp,Qt::QueuedConnection);
+            QObject::connect(channel,&UartChannelManager::CH_DVMDCChanged,card,&mincard::setDVMVoltage,Qt::QueuedConnection);
+
+            m_chThreads.last().channels.append(channel);
+        }
+    }
+
+    m_serThread = new QThread(this);
+    qCDebug(aPMain)<<"Channel Created &UI Changed: " << timer.elapsed() << "ms";
+    QObject::connect(m_serThread, &QThread::started, this,[](){
+        if (Module::enable_UartSer){
+            QObject::connect(&ChannelBus::instance(),&ChannelBus::set_RS232Baud,&UartServerManager::instance(),&UartServerManager::changeBaudRate,Qt::QueuedConnection);
+        }
+        if (Module::enable_CanSer){
+            QObject::connect(&ChannelBus::instance(),&ChannelBus::set_canbaud,&CanServerManager::instance(),&CanServerManager::changeBaudRate,Qt::QueuedConnection);
+            QObject::connect(&ChannelBus::instance(),&ChannelBus::to_CanServer,&CanServerManager::instance(),&CanServerManager::sendFrame,Qt::QueuedConnection);
+        }
+        if (Module::enable_WebSer){
+            QObject::connect(&ChannelBus::instance(),&ChannelBus::set_network,&WebServerManager::instance(),&WebServerManager::set_network,Qt::QueuedConnection);
+        }
+        if (Module::enable_VxiSer){
+            vxi11_server::instance();
+        }}, Qt::DirectConnection);
+    QObject::connect(m_serThread, &QThread::finished, this, [](){
+        if (Module::enable_UartSer) { UartServerManager::instance().stop(); }
+        if (Module::enable_CanSer)  { CanServerManager::instance().stop(); }
+        if (Module::enable_WebSer)  { WebServerManager::instance().stop(); }
+        if (Module::enable_VxiSer)  { vxi11_server::instance().stop(); }
+        }, Qt::DirectConnection);
+
+    m_serThread->start();
+    m_serThread->setObjectName("ServerThread");
+    qCDebug(aPMain)<<"Server Created: " << timer.elapsed() << "ms";
 }
 Mainwindow::~Mainwindow()
 {
@@ -295,23 +253,19 @@ Mainwindow::~Mainwindow()
         m_serThread->wait(3000);
     }//inherit this -> auto delete
 
-    for (auto& t : m_chThreads) {
-        if (t && t->isRunning()) {
-            t->quit();
-            t->wait(3000);
+    for (auto &slot : m_chThreads) {
+        for (UartChannelManager *ch : qAsConst(slot.channels)) {
+            QMetaObject::invokeMethod(ch, [ch]{ ch->deleteLater(); }, Qt::QueuedConnection);
         }
-    }//inherit this -> auto delete
-    m_chThreads.clear();
 
-    for (UartChannelManager* ch : channels) {
-        delete ch;
-    }//not inherit, mannel delete
-    channels.clear();
+        if (slot.thread && slot.thread->isRunning()) {
+            slot.thread->quit();
+            slot.thread->wait(3000);
+        }
+
+        slot.channels.clear();
+    }
 
     //delete view;
     delete ui;
-}
-bool Mainwindow::hasChCard(int ch) const
-{
-    return ch >= 1 && ch < static_cast<int>(m_chcards.size());
 }

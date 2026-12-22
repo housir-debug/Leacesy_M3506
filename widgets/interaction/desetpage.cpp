@@ -18,6 +18,7 @@ void desetpage::on_pushButton_canid_clicked()
     }
 
     m_currentSetMode = deSetPage::CAN_id;
+    ui->frame_key->setPlaceholderText(QString("CAN-ID: %1").arg(ConfigManager::s_CANid));
 }
 void desetpage::on_pushButton_netinform_clicked()
 {
@@ -113,7 +114,7 @@ desetpage::desetpage(QWidget *parent) : QWidget(parent),
     ui->label_hvalue->setText(Device::HardVer);
     ui->label_macvaluet->setText(ConfigManager::MAC);
 
-    //ui->pushButton_refresh->hide();
+    ui->pushButton_refresh->hide();
     ui->pushButton_netinform->setText(ConfigManager::IP);
     ui->pushButton_canid->setText(QString("CAN-ID: %1").arg(ConfigManager::s_CANid));
 
@@ -134,9 +135,6 @@ desetpage::desetpage(QWidget *parent) : QWidget(parent),
         case InterSt::LAN_WEB:
             on_pushButton_refresh_clicked();
             break;
-        default:
-            qCCritical(inDeSeP)<<"(responseUpdate)Unexpected mode: "<<mode;
-            break;
         }},Qt::QueuedConnection);
 
     QObject::connect(ui->frame_key,&nkeypad::valueEntered,this,[this](const QString &value){
@@ -152,13 +150,13 @@ desetpage::desetpage(QWidget *parent) : QWidget(parent),
                 emit ChannelBus::instance().set_network(NetMode::GATE,value);
                 break;
             case deSetPage::CAN_id:
-                if (ConfigManager::saveNewValue(ConfAddress::CanId,value.toUInt())){
-                    ConfigManager::s_CANid = value.toUInt();
+                int val = value.toUInt();
+                if (ConfigManager::saveNewValue(ConfAddress::CanId,val)){
                     ui->pushButton_canid->setText(QString("CAN-ID: %1").arg(ConfigManager::s_CANid));
+                    ConfigManager::s_CANid = val;
                 }
-                return;
-            default:return;
-            }}},Qt::DirectConnection);
+                break;
+        }}},Qt::DirectConnection);
 
     hide();
 }

@@ -1,6 +1,5 @@
 #include "global_static.h"
 #include "signal_bus.h"
-// --- QT package ---
 #include <QNetworkInterface>
 #include <QSettings>
 #include <QtEndian>
@@ -10,13 +9,12 @@
 Q_LOGGING_CATEGORY(aMain,"[aMain]")
 Q_LOGGING_CATEGORY(aPMain,"[aPMain]")
 /* interaction */
-Q_LOGGING_CATEGORY(inDeSeP,"[inDeSeP]")
+Q_LOGGING_CATEGORY(inReMoP,"[inReMoP]")
 Q_LOGGING_CATEGORY(inChSeP,"[inChSeP]")
-Q_LOGGING_CATEGORY(inChPaG,"[inChPaG]")
+Q_LOGGING_CATEGORY(inDeSeP,"[inDeSeP]")
 /* component */
-Q_LOGGING_CATEGORY(coReOvL,"[coReOvL]")
+Q_LOGGING_CATEGORY(coMinCd,"[coMinCd]")
 Q_LOGGING_CATEGORY(coNuKeP,"[coNuKeP]")
-Q_LOGGING_CATEGORY(coChCaD,"[coChCaD]")
 /* control */
 Q_LOGGING_CATEGORY(canSer,"[canSer]")
 Q_LOGGING_CATEGORY(r32Ser,"[r32Ser]")
@@ -34,7 +32,21 @@ Q_LOGGING_CATEGORY(globalSt,"[globalSt]")
 QStringList ConfigManager::customList= {
     "[aMain]",
     //"[aPMain]",
+    //"[inReMoP]",
+    //"[inChSeP]",
+    //"[inDeSeP]",
+    //"[coMinCd]",
+    //"[coNuKeP]",
+    //"[canSer]",
+    //"[r32Ser]",
+    //"[vxiSer]",
+    //"[webSer]",
+    //"[canCh]",
     //"[scpi]",
+    //"[uartCh]",
+    //"[battMod]",
+    //"[signBus]",
+    //"[globalSt]",
 };
 void ConfigManager::setLogRules(int level)
 {
@@ -79,7 +91,7 @@ bool ConfigManager::isInteRemote(int Inte)
         return true;
     }
 
-    qCDebug(globalSt)<<"(isVxiRemote): Device on Other Remote_mode";
+    qCDebug(globalSt)<<"(isInteRemote)Device in Remote_"<<ConfigManager::control_Mode.load();
     return false;
 }
 

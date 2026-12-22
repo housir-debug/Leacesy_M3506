@@ -1,3 +1,16 @@
+/**
+ * @brief 全局静态配置器
+ * - 应用配置加载/写入、日志规则设定、网络信息获取
+ *
+ * @par 修改记录
+ * - 2026-12-24 初始记录，基本功能已实现
+ *
+ * @version    1.0.0
+ * @date       2026-12-24
+ * @author     Ryan <rykerinter@gmail.com>
+ * @copyright  Copyright (c) 2026 Leacesy. All rights reserved.
+ */
+
 #pragma once
 #include <QLoggingCategory>
 
@@ -5,13 +18,12 @@
 Q_DECLARE_LOGGING_CATEGORY(aMain)
 Q_DECLARE_LOGGING_CATEGORY(aPMain)
 /* interaction */
-Q_DECLARE_LOGGING_CATEGORY(inDeSeP)
+Q_DECLARE_LOGGING_CATEGORY(inReMoP)
 Q_DECLARE_LOGGING_CATEGORY(inChSeP)
-Q_DECLARE_LOGGING_CATEGORY(inChPaG)
+Q_DECLARE_LOGGING_CATEGORY(inDeSeP)
 /* component */
-Q_DECLARE_LOGGING_CATEGORY(coReOvL)
+Q_DECLARE_LOGGING_CATEGORY(coMinCd)
 Q_DECLARE_LOGGING_CATEGORY(coNuKeP)
-Q_DECLARE_LOGGING_CATEGORY(coChCaD)
 /* control */
 Q_DECLARE_LOGGING_CATEGORY(canSer)
 Q_DECLARE_LOGGING_CATEGORY(r32Ser)
@@ -28,12 +40,12 @@ Q_DECLARE_LOGGING_CATEGORY(globalSt)
 
 namespace Module {
     constexpr const bool enable_CanCh        = false;
-    constexpr const bool enable_UartCh       = false;
+    constexpr const bool enable_UartCh       = true;
     /* control */
     constexpr const bool enable_UartSer      = false;
-    constexpr const bool enable_CanSer       = false;
-    constexpr const bool enable_VxiSer       = false;
-    constexpr const bool enable_WebSer       = false;
+    constexpr const bool enable_CanSer       = true;
+    constexpr const bool enable_VxiSer       = true;
+    constexpr const bool enable_WebSer       = true;
     constexpr const bool enable_DisPlay      = true;
 }
 namespace Device {

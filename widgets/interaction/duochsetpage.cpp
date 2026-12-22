@@ -3,7 +3,6 @@
 #include "channel/uart_protocol.h"
 #include "ui_duochsetpage.h"
 #include "duochsetpage.h"
-#include <QMouseEvent>
 #include <QtEndian>
 
 void duochsetpage::hideEvent(QHideEvent *event)
@@ -12,7 +11,6 @@ void duochsetpage::hideEvent(QHideEvent *event)
     ui->comboBox_range->setCurrentIndex(duoChSetPage::rgLabel);
     ui->comboBox_config->setCurrentIndex(duoChSetPage::cfLabel);
     ui->frame_selectch->hide();
-    m_chselectshow = false;
     ui->frame_key->hide();
     m_currentSetMode = 0;
 
@@ -29,9 +27,7 @@ void duochsetpage::setAllChannelsChecked(bool checked)
 
 void duochsetpage::on_pushButton_chselect_clicked()
 {
-    m_chselectshow = !m_chselectshow;
-
-    if (m_chselectshow) {
+    if (!ui->frame_selectch->isVisible()) {
         ui->frame_selectch->show();
     }else{
         ui->frame_selectch->hide();
@@ -54,9 +50,9 @@ void duochsetpage::on_comboBox_range_currentIndexChanged(int index)
     if (index > duoChSetPage::rgLabel){
         quint8 rg = 0;
         switch (index) {
-            case duoChSetPage::A:rg = JV6xxx::Param::A;break;
-            case duoChSetPage::mA:rg = JV6xxx::Param::mA;break;
-            case duoChSetPage::AUTO:rg = JV6xxx::Param::Auto;break;
+            case duoChSetPage::A:rg = JV6xxx::A;break;
+            case duoChSetPage::mA:rg = JV6xxx::mA;break;
+            case duoChSetPage::AUTO:rg = JV6xxx::Auto;break;
         }
 
         for (int ch = 1; ch <= JV6xxx::MAX_CHANAL_CNT; ++ch) {

@@ -12,7 +12,6 @@ protected:
 
 private:
     int m_currentSetMode{0};
-    bool m_chselectshow{false};
     Ui::duochsetpage *ui{nullptr};
     std::array<QPushButton*, 37> m_chButtons{};
 
